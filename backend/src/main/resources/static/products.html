@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#070B14}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhonePro - إدارة المخزن والمنتجات وقطع الغيار</title>
+  <link rel="stylesheet" href="/assets/css/phonepro.css">
+  <script src="/assets/js/lib/JsBarcode.all.min.js"></script>
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar"></aside>
+
+    <!-- Main Workspace -->
+    <main class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-search" style="width: 440px;">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          <input type="text" id="search-input" placeholder="بحث بالاسم، الباركود، أو رمز SKU..." onkeyup="handleSearch()">
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn btn-primary" onclick="openAddProductModal()">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            <span>+ إضافة منتج جديد</span>
+          </button>
+          <a href="/suppliers.html" class="btn btn-secondary">
+            <span>فاتورة تموين (شراء)</span>
+          </a>
+          <button class="btn-icon" onclick="loadProductsAndStats()" title="تحديث">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="page-container">
+        
+        <!-- Inventory Value & KPI Metrics Grid -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="card-top">
+              <span class="title">إجمالي المواد والقطع بالمخزن</span>
+              <div class="icon-box" style="background: rgba(201, 168, 76, 0.15); color: #C9A84C;"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22V12"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m3.3 7 7.7 4.73a2 2 0 0 0 2 0L21.7 7"></path></svg></div>
+            </div>
+            <div class="value" id="stat-total-products">0</div>
+            <div class="subtext">سلعة مسجلة في قاعدة بيانات المحل</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="card-top">
+              <span class="title">القيمة المالية للمخزون (سعر الشراء)</span>
+              <div class="icon-box" style="background: rgba(100, 116, 139, 0.15); color: #94a3b8;"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 12h.01M18 12h.01"></path></svg></div>
+            </div>
+            <div class="value" id="stat-cost-value">0.00 دج</div>
+            <div class="subtext">رأس المال المستثمر في السلع والقطع</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="card-top">
+              <span class="title">القيمة المقدرة عند البيع (تجزئة)</span>
+              <div class="icon-box" style="background: rgba(16, 185, 129, 0.15); color: #10b981;"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"></path><circle cx="7.5" cy="7.5" r="0.5" fill="currentColor"></circle></svg></div>
+            </div>
+            <div class="value" id="stat-retail-value">0.00 دج</div>
+            <div class="subtext" id="stat-margin-text">الربح المتوقع: +0.00 دج</div>
+          </div>
+
+          <div class="metric-card" style="cursor: pointer;" onclick="filterLowStock()">
+            <div class="card-top">
+              <span class="title">منتجات على وشك النفاد (تنبيه)</span>
+              <div class="icon-box" style="background: rgba(239, 68, 68, 0.15); color: #ef4444;"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 17h.01"></path></svg></div>
+            </div>
+            <div class="value" style="color: #f87171;" id="stat-low-stock">0</div>
+            <div class="subtext" style="color: #f87171;">انقر لعرض المنتجات التي تتطلب إعادة طلب</div>
+          </div>
+        </div>
+
+        <!-- Filter Tabs Bar -->
+        <div style="display: flex; gap: 8px; margin-bottom: 1rem; overflow-x: auto; padding-bottom: 4px;">
+          <button class="btn btn-sm btn-primary filter-tab active" onclick="setProductTypeFilter('ALL', this)">كل المخزن</button>
+          <button class="btn btn-sm btn-secondary filter-tab" onclick="setProductTypeFilter('ACCESSORY', this)">إكسسوارات وهدايا</button>
+          <button class="btn btn-sm btn-secondary filter-tab" onclick="setProductTypeFilter('SPARE_PART', this)">قطع الغيار والصيانة</button>
+          <button class="btn btn-sm btn-secondary filter-tab" onclick="setProductTypeFilter('PHONE', this)">هواتف جديدة ومستعملة</button>
+          <button class="btn btn-sm btn-secondary filter-tab" onclick="setProductTypeFilter('SERVICE', this)">خدمات وفلاش</button>
+        </div>
+
+        <!-- Products Table Card -->
+        <div class="data-table-card">
+          <div class="table-responsive">
+            <table class="pro-table">
+              <thead>
+                <tr>
+                  <th>الباركود / SKU</th>
+                  <th>اسم المنتج / السلعة</th>
+                  <th>النوع والتصنيف</th>
+                  <th>سعر الشراء</th>
+                  <th>سعر البيع (تجزئة)</th>
+                  <th>سعر الجملة</th>
+                  <th>الكمية المتوفرة</th>
+                  <th>حالة المخزون</th>
+                  <th>الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="products-table-body">
+                <tr><td colspan="9" class="pp-u-empty-note">جاري تحميل منتجات المخزن...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal 1: Add / Edit Product -->
+  <div class="modal-overlay" id="product-modal">
+    <div class="modal-box" style="max-width: 720px;">
+      <div class="modal-header">
+        <h3 id="product-modal-title">إضافة منتج / قطعة غيار جديدة</h3>
+        <button class="btn-icon" onclick="closeProductModal()">&times;</button>
+      </div>
+
+      <form id="product-form" onsubmit="submitProductForm(event)">
+        <input type="hidden" id="prod-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="prod-barcode">باركود المادة (إن وجد)</label>
+            <input type="text" class="form-control" id="prod-barcode" placeholder="امسح الباركود أو اكتبه؛ اتركه فارغاً لتوليد رمز" autocomplete="off" oninput="clearBarcodeMatch()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); checkProductBarcode(); }">
+            <button type="button" class="btn btn-sm btn-secondary" onclick="checkProductBarcode()">بحث عن الباركود</button>
+            <div id="barcode-match-message" role="status" aria-live="polite"></div>
+            <button type="button" id="barcode-match-adjust" class="btn btn-sm btn-secondary" style="display:none" onclick="adjustFoundProduct()">تعديل مخزون المادة الموجودة</button>
+            <small>إن لم تكن للمادة شفرة، يضع البرنامج رمزاً عند الحفظ.</small>
+          </div>
+          <details style="margin-bottom: 12px;">
+            <summary>تفاصيل إضافية (اختياري)</summary>
+            <div class="form-group">
+              <label for="prod-sku">رمز الصنف الداخلي</label>
+              <input type="text" class="form-control" id="prod-sku" placeholder="يُولّد عند تركه فارغاً">
+            </div>
+          </details>
+          <div class="form-row">
+            <div class="form-group" style="grid-column: span 2;">
+              <label for="prod-name">اسم المنتج أو قطعة الغيار *</label>
+              <input type="text" class="form-control" id="prod-name" required placeholder="مثال: شاشة أصلية iPhone 13 OLED أو شاحن سريع Anker 20W">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="prod-type">نوع المنتج الرئيسي *</label>
+              <select class="form-control" id="prod-type" required onchange="handleProductTypeChange()">
+                <option value="ACCESSORY" selected>إكسسوار (Accessoire)</option>
+                <option value="SPARE_PART">قطعة غيار (Pièce de rechange)</option>
+                <option value="PHONE">هاتف نقال (Téléphone)</option>
+                <option value="SERVICE">خدمة أو صيانة</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="part-type-group" style="display: none;">
+              <label for="prod-part-type">نوع قطعة الغيار الفرعي:</label>
+              <select class="form-control" id="prod-part-type">
+                <option value="SCREEN">شاشة عرض (Afficheur)</option>
+                <option value="BATTERY">بطارية (Batterie)</option>
+                <option value="CHARGING_PORT">منفذ شحن (Connecteur de charge)</option>
+                <option value="CAMERA">كاميرا (Caméra)</option>
+                <option value="BACK_COVER">زجاج خلفي / غطاء (Vitre arrière)</option>
+                <option value="SPEAKER">مكبر صوت / مايك (Baffle / Micro)</option>
+                <option value="OTHER">قطعة أخرى</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="prod-unit">وحدة القياس:</label>
+              <select class="form-control" id="prod-unit">
+                <option value="PIECE" selected>قطعة (Pièce)</option>
+                <option value="BOX">علبة / باكي (Boîte)</option>
+                <option value="SET">طقم</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row" style="background: var(--bg-input); padding: 12px; border-radius: 8px; border: 1px solid var(--border);">
+            <div class="form-group">
+              <label for="prod-cost">سعر الشراء من المورد (دج) *</label>
+              <input type="number" class="form-control" id="prod-cost" required min="0" step="10" placeholder="مثال: 3500" oninput="calcMarginPreview()">
+            </div>
+
+            <div class="form-group">
+              <label for="prod-retail">سعر البيع بالتجزئة (دج) *</label>
+              <input type="number" class="form-control" id="prod-retail" required min="0" step="10" placeholder="مثال: 5000" oninput="calcMarginPreview()">
+            </div>
+
+            <div class="form-group">
+              <label for="prod-wholesale">سعر البيع بالجملة (دج):</label>
+              <input type="number" class="form-control" id="prod-wholesale" min="0" step="10" placeholder="مثال: 4500">
+            </div>
+          </div>
+
+          <div style="font-size: 0.85rem; color: #34d399; font-weight: 700;" id="margin-preview-box">
+            هامش الربح المتوقع للقطعة: +0.00 دج (0%)
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="prod-stock">الكمية المتوفرة حالياً في المخزن *</label>
+              <input type="number" class="form-control" id="prod-stock" required min="0" value="1" style="font-weight: 800; font-size: 1.1rem;">
+            </div>
+
+            <div class="form-group">
+              <label for="prod-min-alert">حد التنبيه عند نقص المخزون *</label>
+              <input type="number" class="form-control" id="prod-min-alert" required min="1" value="2">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeProductModal()">إلغاء</button>
+          <button type="submit" class="btn btn-secondary" id="product-save-next" name="saveAction" value="next">حفظ وإضافة مادة أخرى</button>
+          <button type="submit" class="btn btn-primary" id="product-submit-btn" name="saveAction" value="close">حفظ المنتج في المخزن</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Stock Adjustment / Reconciliation -->
+  <div class="modal-overlay" id="adjust-modal">
+    <div class="modal-box" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3>تسوية وجرد المخزون</h3>
+        <button class="btn-icon" onclick="closeAdjustModal()">&times;</button>
+      </div>
+
+      <form onsubmit="submitStockAdjustment(event)">
+        <input type="hidden" id="adj-product-id">
+        <div class="modal-body">
+          <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px;">
+            <div class="pp-u-caption">المنتج المحدد:</div>
+            <div style="font-size: 1.1rem; font-weight: 800; color: #fff;" id="adj-product-name">--</div>
+            <div style="font-size: 0.85rem; color: #C9A84C; margin-top: 4px;">الرصيد الحالي بالمخزن: <b id="adj-current-stock">0</b> قطعة</div>
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">طريقة التسوية:</div>
+            <div style="display: flex; gap: 15px; margin: 5px 0;">
+              <label for="adj-mode-rel" style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                <input type="radio" id="adj-mode-rel" name="adj-mode" value="RELATIVE" checked onchange="handleAdjustModeChange()"> إضافة / خصم كمية
+              </label>
+              <label for="adj-mode-abs" style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                <input type="radio" id="adj-mode-abs" name="adj-mode" value="ABSOLUTE" onchange="handleAdjustModeChange()"> تعيين الجرد الفعلي مباشرة
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group" id="relative-input-group">
+            <label for="adj-quantity-delta">الكمية المراد إضافتها أو خصمها (+ أو -):</label>
+            <input type="number" class="form-control" id="adj-quantity-delta" placeholder="مثال: +10 لزيادة أو -2 لعجز" style="font-size: 1.1rem; font-weight: 800;">
+          </div>
+
+          <div class="form-group" id="absolute-input-group" style="display: none;">
+            <label for="adj-quantity-absolute">الكمية الفعلية الموجودة على الرف بعد الجرد:</label>
+            <input type="number" class="form-control" id="adj-quantity-absolute" min="0" placeholder="أدخل الكمية المحسوبة في الرف" style="font-size: 1.1rem; font-weight: 800;">
+          </div>
+
+          <div class="form-group">
+            <label for="adj-reason">سبب التسوية أو الجرد *</label>
+            <select class="form-control" id="adj-reason" required>
+              <option value="INVENTORY_COUNT">جرد دوري ومطابقة المخزن</option>
+              <option value="DAMAGED">قطعة تالفة أو مكسورة (Endommagé / Cassé)</option>
+              <option value="LOST">عجز أو ضياع غير مبرر (Manque / Perdu)</option>
+              <option value="CORRECTION">تصحيح خطأ إدخال سابق</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="adj-notes">ملاحظات إضافية:</label>
+            <textarea class="form-control" id="adj-notes" rows="2" placeholder="اكتب سبباً توضيحياً للتسوية إن وجد..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAdjustModal()">إلغاء</button>
+          <button type="submit" class="btn btn-primary">تأكيد تعديل المخزون</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Barcode Label Print Preview -->
+  <div class="modal-overlay" id="barcode-modal">
+    <div class="modal-box" style="max-width: 450px;">
+      <div class="modal-header">
+        <h3>طباعة ملصق الباركود والسعر</h3>
+        <button class="btn-icon" onclick="closeBarcodeModal()">&times;</button>
+      </div>
+
+      <div class="modal-body" style="text-align: center;">
+        <div id="barcode-sticker-preview" style="background: #fff; color: #000; padding: 15px; border-radius: 8px; display: inline-block; box-shadow: var(--shadow-md); min-width: 260px;">
+          <div style="font-size: 11px; font-weight: bold; margin-bottom: 2px;">PhonePro Store</div>
+          <div style="font-size: 13px; font-weight: 800; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 auto;" id="sticker-prod-name">اسم المنتج</div>
+          <svg id="barcode-svg" style="margin: 4px auto;"></svg>
+          <div style="font-size: 15px; font-weight: 900; margin-top: 2px;" id="sticker-prod-price">0.00 دج</div>
+        </div>
+
+        <div class="form-group" style="margin-top: 15px; text-align: right;">
+          <label for="sticker-count">عدد الملصقات المراد طباعتها:</label>
+          <input type="number" class="form-control" id="sticker-count" value="1" min="1" max="100">
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeBarcodeModal()">إغلاق</button>
+        <button type="button" class="btn btn-primary" onclick="printBarcodeLabel()">طباعة الملصق الآن</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/js/phonepro-api.js"></script>
+    <script src="/assets/js/phonepro-spa.js"></script>
+  <script>
+    let currentProducts = [];
+    let currentFilterType = 'ALL';
+    let searchQuery = '';
+    let selectedProductForBarcode = null;
+
+    async function loadProductsAndStats() {
+      try {
+        // Load stats
+        const stats = await PhonePro.products.getStats();
+        document.getElementById('stat-total-products').innerText = stats.totalProducts || 0;
+        document.getElementById('stat-cost-value').innerText = `${Number(stats.inventoryCostValue || 0).toLocaleString()} دج`;
+        document.getElementById('stat-retail-value').innerText = `${Number(stats.inventoryRetailValue || 0).toLocaleString()} دج`;
+        document.getElementById('stat-margin-text').innerText = `الربح المتوقع: +${Number(stats.potentialMargin || 0).toLocaleString()} دج`;
+        document.getElementById('stat-low-stock').innerText = stats.lowStockCount || 0;
+
+        // Load products
+        const page = await PhonePro.products.getList(PhonePro.storeId, searchQuery, currentFilterType);
+        currentProducts = page.content || [];
+        renderProductsTable(currentProducts);
+      } catch (err) {
+        PhonePro.showToast('تعذر تحميل بيانات المخزن: ' + err.message, 'error');
+      }
+    }
+
+    function renderProductsTable(products) {
+      const tbody = document.getElementById('products-table-body');
+      tbody.innerHTML = '';
+
+      if (products.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="pp-u-empty-note">لا توجد منتجات مطابقة في المخزن</td></tr>';
+        return;
+      }
+
+      const typeLabels = {
+        ACCESSORY: 'إكسسوار',
+        SPARE_PART: 'قطعة غيار',
+        PHONE: 'هاتف',
+        SERVICE: 'خدمة / صيانة'
+      };
+
+      products.forEach(p => {
+        const tr = document.createElement('tr');
+        
+        // Stock status
+        let stockBadge = '';
+        if (p.currentStock <= 0) {
+          stockBadge = '<span style="background: rgba(239, 68, 68, 0.2); color: #f87171; padding: 3px 8px; border-radius: 4px; font-weight: 800; font-size: 0.78rem;">نفد من المخزن (0)</span>';
+        } else if (p.currentStock <= (p.minStockAlert || 2)) {
+          stockBadge = `<span style="background: rgba(245, 158, 11, 0.2); color: #f59e0b; padding: 3px 8px; border-radius: 4px; font-weight: 800; font-size: 0.78rem;">منخفض (${p.currentStock})</span>`;
+        } else {
+          stockBadge = `<span style="background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 3px 8px; border-radius: 4px; font-weight: 800; font-size: 0.78rem;">متوفر (${p.currentStock})</span>`;
+        }
+
+        const margin = (p.retailPrice || 0) - (p.costPrice || 0);
+
+        tr.innerHTML = `
+          <td>
+            <div style="font-family: var(--font-en); font-weight: 700; color: #C9A84C;">${p.barcode || '--'}</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-en);">${p.sku || ''}</div>
+          </td>
+          <td style="font-weight: 700; color: #fff;">
+            ${p.name}
+            ${p.partType ? `<div style="font-size: 0.75rem; color: #94a3b8;">${p.partType}</div>` : ''}
+          </td>
+          <td>
+            <span class="security-badge">${typeLabels[p.productType] || p.productType}</span>
+          </td>
+          <td style="font-family: var(--font-en); color: var(--text-secondary);">${p.costPrice || 0} دج</td>
+          <td style="font-family: var(--font-en); font-weight: 800; color: #34d399;">${p.retailPrice || 0} دج</td>
+          <td style="font-family: var(--font-en); color: var(--text-muted);">${p.wholesalePrice || 0} دج</td>
+          <td style="font-family: var(--font-en); font-weight: 800; font-size: 1.05rem; text-align: center;">${p.currentStock}</td>
+          <td>${stockBadge}</td>
+          <td>
+            <div style="display: flex; gap: 5px;">
+              <button class="btn btn-sm btn-secondary" onclick="openAdjustModal('${p.id}')" title="تسوية وجرد">تسوية</button>
+              <button class="btn btn-sm btn-secondary" onclick="openBarcodeModal('${p.id}')" title="طباعة باركود">باركود</button>
+              <button class="btn btn-sm btn-secondary" onclick="openEditProductModal('${p.id}')" title="تعديل"></button>
+              <button class="btn btn-sm btn-danger" onclick="deleteProductAction('${p.id}', '${p.name.replace(/'/g, "\\'")}')" title="حذف"></button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function setProductTypeFilter(type, btn) {
+      currentFilterType = type;
+      document.querySelectorAll('.filter-tab').forEach(b => {
+        b.classList.remove('btn-primary', 'active');
+        b.classList.add('btn-secondary');
+      });
+      btn.classList.add('btn-primary', 'active');
+      btn.classList.remove('btn-secondary');
+      loadProductsAndStats();
+    }
+
+    async function filterLowStock() {
+      try {
+        const lowList = await PhonePro.products.getLowStock();
+        renderProductsTable(lowList);
+        PhonePro.showToast(`تم تصفية ${lowList.length} منتج بلغ حد التنبيه`, 'warning');
+      } catch (err) {
+        PhonePro.showToast('تعذر جلب السلع المنخفضة: ' + err.message, 'error');
+      }
+    }
+
+    function handleSearch() {
+      searchQuery = document.getElementById('search-input').value.trim();
+      loadProductsAndStats();
+    }
+
+    function handleProductTypeChange() {
+      const type = document.getElementById('prod-type').value;
+      const partGroup = document.getElementById('part-type-group');
+      if (type === 'SPARE_PART') {
+        partGroup.style.display = 'block';
+      } else {
+        partGroup.style.display = 'none';
+      }
+    }
+
+    let matchedBarcodeProduct = null;
+    function clearBarcodeMatch() {
+      matchedBarcodeProduct = null;
+      document.getElementById('barcode-match-message').textContent = '';
+      document.getElementById('barcode-match-adjust').style.display = 'none';
+    }
+
+    async function findProductForBarcode(code) {
+      if (!code) return null;
+      if (!PhonePro.storeId) throw new Error('المتجر غير محدد. سجل الدخول من جديد.');
+      if (/[\/\\?#]/.test(code)) throw new Error('الباركود يحتوي على رمز غير مدعوم.');
+      try {
+        return await PhonePro.request(`/products/barcode/${encodeURIComponent(code)}?storeId=${encodeURIComponent(PhonePro.storeId)}`);
+      } catch (err) {
+        if (err.status === 404) return null;
+        throw err;
+      }
+    }
+
+    function showBarcodeMatch(product) {
+      matchedBarcodeProduct = product;
+      document.getElementById('barcode-match-message').textContent =
+        `المادة موجودة: ${product.name} — الكمية الحالية: ${product.currentStock}`;
+      document.getElementById('barcode-match-adjust').style.display = 'inline-block';
+    }
+
+    async function checkProductBarcode() {
+      clearBarcodeMatch();
+      const field = document.getElementById('prod-barcode');
+      const code = field.value.trim();
+      if (!code) { document.getElementById('prod-name').focus(); return; }
+      document.getElementById('barcode-match-message').textContent = 'جارٍ البحث...';
+      try {
+        const product = await findProductForBarcode(code);
+        if (field.value.trim() !== code) return;
+        const id = document.getElementById('prod-id').value;
+        if (product && String(product.id) !== id) {
+          showBarcodeMatch(product);
+        } else {
+          document.getElementById('barcode-match-message').textContent = product ? 'الباركود يخص هذه المادة.' : 'لم تُعثر مادة بهذا الباركود؛ يمكنك متابعة الإضافة.';
+          document.getElementById('prod-name').focus();
+        }
+      } catch (err) {
+        if (field.value.trim() === code) document.getElementById('barcode-match-message').textContent = 'تعذر البحث: ' + err.message;
+      }
+    }
+
+    function adjustFoundProduct() {
+      const p = matchedBarcodeProduct;
+      if (!p || document.getElementById('prod-barcode').value.trim() !== String(p.barcode || '').trim()) return;
+      if (!currentProducts.some(item => item.id === p.id)) currentProducts.push(p);
+      closeProductModal();
+      openAdjustModal(p.id);
+    }
+
+    function generateRandomBarcode() {
+      const code = '200' + Math.floor(100000000 + Math.random() * 900000000);
+      document.getElementById('prod-barcode').value = code;
+    }
+
+    function calcMarginPreview() {
+      const cost = parseFloat(document.getElementById('prod-cost').value) || 0;
+      const retail = parseFloat(document.getElementById('prod-retail').value) || 0;
+      const margin = retail - cost;
+      const pct = cost > 0 ? ((margin / cost) * 100).toFixed(1) : 0;
+      const box = document.getElementById('margin-preview-box');
+      if (margin >= 0) {
+        box.style.color = '#34d399';
+        box.innerText = `هامش الربح المتوقع للقطعة: +${margin.toFixed(2)} دج (${pct}%)`;
+      } else {
+        box.style.color = '#f87171';
+        box.innerText = `تنبيه: سعر البيع أقل من سعر الشراء بمقدار ${margin.toFixed(2)} دج!`;
+      }
+    }
+
+    function openAddProductModal() {
+      document.getElementById('prod-id').value = '';
+      document.getElementById('product-modal-title').innerText = 'إضافة منتج / قطعة غيار جديدة للمخزن';
+      document.getElementById('product-form').reset();
+      clearBarcodeMatch();
+      handleProductTypeChange();
+      calcMarginPreview();
+      document.getElementById('product-modal').classList.add('active');
+      document.getElementById('prod-barcode').focus();
+    }
+
+    async function openEditProductModal(id) {
+      try {
+        const p = await PhonePro.products.getById(id);
+        clearBarcodeMatch();
+        document.getElementById('prod-id').value = p.id;
+        document.getElementById('product-modal-title').innerText = 'تعديل بيانات المنتج: ' + p.name;
+        document.getElementById('prod-name').value = p.name;
+        document.getElementById('prod-type').value = p.productType;
+        document.getElementById('prod-part-type').value = p.partType || 'SCREEN';
+        document.getElementById('prod-unit').value = p.unit || 'PIECE';
+        document.getElementById('prod-barcode').value = p.barcode || '';
+        document.getElementById('prod-sku').value = p.sku || '';
+        document.getElementById('prod-cost').value = p.costPrice || 0;
+        document.getElementById('prod-retail').value = p.retailPrice || 0;
+        document.getElementById('prod-wholesale').value = p.wholesalePrice || 0;
+        document.getElementById('prod-stock').value = p.currentStock || 0;
+        document.getElementById('prod-min-alert').value = p.minStockAlert || 2;
+        handleProductTypeChange();
+        calcMarginPreview();
+        document.getElementById('product-modal').classList.add('active');
+      } catch (err) {
+        PhonePro.showToast('تعذر فتح المنتج: ' + err.message, 'error');
+      }
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').classList.remove('active');
+    }
+
+    let productSaving = false;
+    async function submitProductForm(e) {
+      e.preventDefault();
+      if (productSaving) return;
+      const saveNext = e.submitter && e.submitter.value === 'next';
+      const id = document.getElementById('prod-id').value;
+
+      const payload = {
+        name: document.getElementById('prod-name').value.trim(),
+        productType: document.getElementById('prod-type').value,
+        partType: document.getElementById('prod-type').value === 'SPARE_PART' ? document.getElementById('prod-part-type').value : null,
+        unit: document.getElementById('prod-unit').value,
+        barcode: document.getElementById('prod-barcode').value.trim(),
+        sku: document.getElementById('prod-sku').value.trim(),
+        costPrice: parseFloat(document.getElementById('prod-cost').value) || 0,
+        retailPrice: parseFloat(document.getElementById('prod-retail').value) || 0,
+        wholesalePrice: parseFloat(document.getElementById('prod-wholesale').value) || 0,
+        minStockAlert: parseInt(document.getElementById('prod-min-alert').value) || 2
+      };
+
+      productSaving = true;
+      document.getElementById('product-submit-btn').disabled = true;
+      document.getElementById('product-save-next').disabled = true;
+      try {
+        if (payload.barcode) {
+          const existing = await findProductForBarcode(payload.barcode);
+          if (document.getElementById('prod-barcode').value.trim() !== payload.barcode) {
+            throw new Error('تغير الباركود أثناء البحث؛ أعد الحفظ.');
+          }
+          if (existing && String(existing.id) !== id) {
+            showBarcodeMatch(existing);
+            PhonePro.showToast('هذا الباركود مسجل لمادة موجودة.', 'warning');
+            return;
+          }
+        }
+        if (id) {
+          payload.currentStock = parseInt(document.getElementById('prod-stock').value) || 0;
+          await PhonePro.products.update(id, payload);
+          PhonePro.showToast('تم تحديث المنتج بنجاح!', 'success');
+        } else {
+          payload.initialStock = parseInt(document.getElementById('prod-stock').value) || 0;
+          await PhonePro.products.create(payload);
+          PhonePro.showToast('تمت إضافة المنتج إلى المخزن بنجاح!', 'success');
+        }
+        if (saveNext) {
+          openAddProductModal();
+        } else {
+          closeProductModal();
+        }
+        loadProductsAndStats();
+      } catch (err) {
+        PhonePro.showToast('خطأ أثناء الحفظ: ' + err.message, 'error');
+      } finally {
+        productSaving = false;
+        document.getElementById('product-submit-btn').disabled = false;
+        document.getElementById('product-save-next').disabled = false;
+      }
+    }
+
+    async function deleteProductAction(id, name) {
+      if (!confirm(`هل أنت متأكد من حذف المنتج: "${name}" من المخزن؟\n(سيتم أرشفته ناعماً دون فقدان البيانات التاريخية)`)) {
+        return;
+      }
+      try {
+        await PhonePro.products.delete(id);
+        PhonePro.showToast('تم حذف المنتج وأرشفته بنجاح', 'success');
+        loadProductsAndStats();
+      } catch (err) {
+        PhonePro.showToast('فشل حذف المنتج: ' + err.message, 'error');
+      }
+    }
+
+    // --- Stock Adjustment Logic ---
+    function openAdjustModal(productId) {
+      const p = currentProducts.find(item => item.id === productId);
+      if (!p) return;
+
+      document.getElementById('adj-product-id').value = p.id;
+      document.getElementById('adj-product-name').innerText = p.name;
+      document.getElementById('adj-current-stock').innerText = p.currentStock;
+      document.getElementById('adj-quantity-delta').value = '';
+      document.getElementById('adj-quantity-absolute').value = p.currentStock;
+      document.getElementById('adj-notes').value = '';
+      document.querySelector('input[name="adj-mode"][value="RELATIVE"]').checked = true;
+      handleAdjustModeChange();
+      document.getElementById('adjust-modal').classList.add('active');
+    }
+
+    function closeAdjustModal() {
+      document.getElementById('adjust-modal').classList.remove('active');
+    }
+
+    function handleAdjustModeChange() {
+      const mode = document.querySelector('input[name="adj-mode"]:checked').value;
+      if (mode === 'RELATIVE') {
+        document.getElementById('relative-input-group').style.display = 'block';
+        document.getElementById('absolute-input-group').style.display = 'none';
+      } else {
+        document.getElementById('relative-input-group').style.display = 'none';
+        document.getElementById('absolute-input-group').style.display = 'block';
+      }
+    }
+
+    async function submitStockAdjustment(e) {
+      e.preventDefault();
+      const productId = document.getElementById('adj-product-id').value;
+      const mode = document.querySelector('input[name="adj-mode"]:checked').value;
+      const isAbsolute = mode === 'ABSOLUTE';
+      const reason = document.getElementById('adj-reason').value;
+      const notes = document.getElementById('adj-notes').value.trim();
+
+      let quantity = 0;
+      if (isAbsolute) {
+        quantity = parseInt(document.getElementById('adj-quantity-absolute').value) || 0;
+      } else {
+        quantity = parseInt(document.getElementById('adj-quantity-delta').value) || 0;
+        if (quantity === 0) {
+          PhonePro.showToast('يرجى تحديد كمية موجبة أو سالبة للتعديل', 'warning');
+          return;
+        }
+      }
+
+      try {
+        await PhonePro.products.adjustStock(productId, quantity, reason, isAbsolute, notes);
+        PhonePro.showToast('تمت تسوية وتعديل المخزون بنجاح!', 'success');
+        closeAdjustModal();
+        loadProductsAndStats();
+      } catch (err) {
+        PhonePro.showToast('خطأ أثناء التسوية: ' + err.message, 'error');
+      }
+    }
+
+    // --- Barcode Sticker Logic ---
+    function openBarcodeModal(productId) {
+      const p = currentProducts.find(item => item.id === productId);
+      if (!p) return;
+      selectedProductForBarcode = p;
+
+      document.getElementById('sticker-prod-name').innerText = p.name;
+      document.getElementById('sticker-prod-price').innerText = `${p.retailPrice} دج`;
+
+      JsBarcode("#barcode-svg", p.barcode || "00000000", {
+        format: "CODE128",
+        width: 1.8,
+        height: 45,
+        displayValue: true,
+        fontSize: 12
+      });
+
+      document.getElementById('barcode-modal').classList.add('active');
+    }
+
+    function closeBarcodeModal() {
+      document.getElementById('barcode-modal').classList.remove('active');
+    }
+
+    function printBarcodeLabel() {
+      window.print();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProductsAndStats();
+    });
+  </script>
+</body>
+</html>
+

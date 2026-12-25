@@ -1,0 +1,8 @@
+{
+  "name": "phonepro-desktop",
+  "version": "1.3.0",
+  "description": "PhonePro ERP & Workshop - Official Desktop Native Shell",
+  "main": "main.js",
+  "author": "EL GOLEA DEV",
+  "license": "PROPRIETARY"
+}

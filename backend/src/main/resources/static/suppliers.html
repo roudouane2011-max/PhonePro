@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#070B14}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhonePro - الموردين وفواتير الشراء وتموين المخزن</title>
+  <link rel="stylesheet" href="/assets/css/phonepro.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar"></aside>
+
+    <!-- Main Workspace -->
+    <main class="main-wrapper">
+      <header class="topbar">
+        <div class="pp-u-title-md"> الموردين وفواتير شراء وتموين المحل (Suppliers &amp; Inward Invoices)
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-primary" onclick="openNewPurchaseModal()">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            <span>+ فاتورة شراء وتموين للمخزن</span>
+          </button>
+          <button class="btn btn-secondary" onclick="openAddSupplierModal()">
+            <span>+ إضافة مورد جديد</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="page-container">
+        
+        <!-- Tab Navigation -->
+        <div style="display: flex; gap: 8px; margin-bottom: 1.5rem;">
+          <button class="btn btn-primary main-tab active" id="tab-suppliers-btn" onclick="switchView('suppliers')">دليل الموردين</button>
+          <button class="btn btn-secondary main-tab" id="tab-purchases-btn" onclick="switchView('purchases')">سجل فواتير التموين (المشتريات)</button>
+        </div>
+
+        <!-- View 1: Suppliers Directory -->
+        <div id="view-suppliers">
+          <div class="data-table-card">
+            <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+              <h3 class="pp-u-title-lg">قائمة الموردين المعتمدين لتزويد المحل</h3>
+              <button class="btn btn-sm btn-secondary" onclick="loadSuppliers()">تحديث</button>
+            </div>
+            <div class="table-responsive">
+              <table class="pro-table">
+                <thead>
+                  <tr>
+                    <th>اسم المورد / المؤسسة</th>
+                    <th>رقم الهاتف</th>
+                    <th>العنوان والولاية</th>
+                    <th>السجل التجاري</th>
+                    <th>إجمالي المشتريات</th>
+                    <th>المبلغ المدفوع</th>
+                    <th>الرصيد المتبقي (دين المورد)</th>
+                    <th>الإجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="suppliers-table-body">
+                  <tr><td colspan="8" class="pp-u-empty-note">جاري تحميل الموردين...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- View 2: Purchases History -->
+        <div id="view-purchases" style="display: none;">
+          <div class="data-table-card">
+            <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+              <h3 class="pp-u-title-lg">سجل فواتير الشراء والتموين السابقة</h3>
+              <button class="btn btn-sm btn-secondary" onclick="loadPurchases()">تحديث</button>
+            </div>
+            <div class="table-responsive">
+              <table class="pro-table">
+                <thead>
+                  <tr>
+                    <th>رقم الفاتورة</th>
+                    <th>تاريخ وتوقيت التوريد</th>
+                    <th>المورد</th>
+                    <th>عدد الأصناف</th>
+                    <th>المبلغ الإجمالي</th>
+                    <th>المدفوع</th>
+                    <th>المتبقي للدفع</th>
+                    <th>المستلم</th>
+                  </tr>
+                </thead>
+                <tbody id="purchases-table-body">
+                  <tr><td colspan="8" class="pp-u-empty-note">جاري تحميل الفواتير...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: Add Supplier -->
+  <div class="modal-overlay" id="supplier-modal">
+    <div class="modal-box" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3>إضافة مورد جديد</h3>
+        <button class="btn-icon" onclick="closeAddSupplierModal()">&times;</button>
+      </div>
+
+      <form onsubmit="submitAddSupplier(event)">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="supp-name">اسم المورد / الشخص المسؤول *</label>
+              <input type="text" class="form-control" id="supp-name" required placeholder="مثال: جمال بن يحيى">
+            </div>
+            <div class="form-group">
+              <label for="supp-company">اسم المؤسسة / المحل بالجملة:</label>
+              <input type="text" class="form-control" id="supp-company" placeholder="مثال: مؤسسة النجاح لقطع الهواتف">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="supp-phone">رقم الهاتف الرئيسي *</label>
+              <input type="tel" class="form-control" id="supp-phone" required placeholder="05XXXXXXXX / 06XXXXXXXX">
+            </div>
+            <div class="form-group">
+              <label for="supp-phone2">رقم هاتف ثانوي:</label>
+              <input type="tel" class="form-control" id="supp-phone2" placeholder="05XXXXXXXX">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="supp-address">العنوان والولاية:</label>
+              <input type="text" class="form-control" id="supp-address" placeholder="المدينة، الحي...">
+            </div>
+            <div class="form-group">
+              <label for="supp-rc">السجل التجاري:</label>
+              <input type="text" class="form-control" id="supp-rc" placeholder="رقم السجل التجاري">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="supp-notes">ملاحظات إضافية:</label>
+            <textarea class="form-control" id="supp-notes" rows="2" placeholder="طريقة التعامل، التوصيل، إلخ..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAddSupplierModal()">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ المورد</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create Inward Purchase Invoice -->
+  <div class="modal-overlay" id="purchase-modal">
+    <div class="modal-box" style="max-width: 850px;">
+      <div class="modal-header">
+        <h3>تسجيل فاتورة شراء وتموين للمخزن</h3>
+        <button class="btn-icon" onclick="closeNewPurchaseModal()">&times;</button>
+      </div>
+
+      <form onsubmit="submitNewPurchase(event)">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="pur-supplier-select">اختر المورد:</label>
+              <select class="form-control" id="pur-supplier-select">
+                <option value="">-- مورد نقدي بدون حساب --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="pur-supplier-inv">رقم وصل / فاتورة المورد:</label>
+              <input type="text" class="form-control" id="pur-supplier-inv" placeholder="مثال: BL-8842">
+            </div>
+            <div class="form-group">
+              <label for="pur-payment-method">طريقة الدفع:</label>
+              <select class="form-control" id="pur-payment-method">
+                <option value="CASH">نقداً</option>
+                <option value="BARIDIMOB">بريدي موب (BaridiMob)</option>
+                <option value="CREDIT">دين / على الحساب (Crédit)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="font-weight: 800; color: #C9A84C; font-size: 0.95rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin: 15px 0 10px 0; display: flex; justify-content: space-between; align-items: center;">
+            <span>عناصر وسلع الفاتورة (القطع المستلمة):</span>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="addPurchaseItemRow()">+ إضافة بند جديد</button>
+          </div>
+
+          <div id="purchase-items-container" style="display: flex; flex-direction: column; gap: 8px;">
+            <!-- Purchase Item Rows will be inserted here -->
+          </div>
+
+          <!-- Purchase Financial Summary -->
+          <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 15px;">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="pur-total-amount">المجموع الإجمالي (دج):</label>
+                <input type="number" class="form-control" id="pur-total-amount" readonly style="font-size: 1.2rem; font-weight: 800; color: #34d399;" value="0">
+              </div>
+              <div class="form-group">
+                <label for="pur-discount">تخفيض / خصم المورد (دج):</label>
+                <input type="number" class="form-control" id="pur-discount" value="0" min="0" oninput="calcPurchaseTotals()">
+              </div>
+              <div class="form-group">
+                <label for="pur-paid">المبلغ المدفوع للمورد حالياً (دج):</label>
+                <input type="number" class="form-control" id="pur-paid" value="0" min="0" oninput="calcPurchaseTotals()">
+              </div>
+              <div class="form-group">
+                <label for="pur-balance-due">الباقي في ذمة المحل (دين للمورد):</label>
+                <input type="number" class="form-control" id="pur-balance-due" readonly style="color: #f87171; font-weight: 800;" value="0">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeNewPurchaseModal()">إلغاء</button>
+          <button type="submit" class="btn btn-primary">تأكيد التوريد وإدخال الكميات للمخزن</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/assets/js/phonepro-api.js"></script>
+    <script src="/assets/js/phonepro-spa.js"></script>
+  <script>
+    let cachedSuppliers = [];
+    let cachedProducts = [];
+
+    async function loadSuppliers() {
+      try {
+        const page = await PhonePro.suppliers.getList();
+        cachedSuppliers = page.content || [];
+        const tbody = document.getElementById('suppliers-table-body');
+        tbody.innerHTML = '';
+
+        if (cachedSuppliers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="pp-u-empty-note">لا يوجد موردين مسجلين حتى الآن</td></tr>';
+          return;
+        }
+
+        cachedSuppliers.forEach(s => {
+          const tr = document.createElement('tr');
+          const hasDebt = (s.balanceDue || 0) > 0;
+
+          tr.innerHTML = `
+            <td style="font-weight: 800; color: #fff;">
+              ${s.name}
+              ${s.companyName ? `<div style="font-size: 0.75rem; color: #94a3b8;">${s.companyName}</div>` : ''}
+            </td>
+            <td class="pp-u-num700">${s.phone}</td>
+            <td>${s.address || s.city || '--'}</td>
+            <td class="pp-u-numfont">${s.rcNumber || '--'}</td>
+            <td class="pp-u-numfont">${s.totalPurchases || 0} دج</td>
+            <td style="font-family: var(--font-en); color: #34d399;">${s.totalPaid || 0} دج</td>
+            <td style="font-family: var(--font-en); font-weight: 800; color: ${hasDebt ? '#f87171' : '#94a3b8'};">
+              ${s.balanceDue || 0} دج
+            </td>
+            <td style="display:flex; gap:6px; align-items:center;">
+              <button class="btn btn-sm btn-primary" onclick="openNewPurchaseForSupplier('${s.id}')">تموين</button>
+              <button class="btn btn-sm" style="background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.35);" onclick="deleteSupplier('${s.id}', '${String(s.name || '').replace(/'/g, "\\'")}')">حذف</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Update modal select
+        const sel = document.getElementById('pur-supplier-select');
+        sel.innerHTML = '<option value="">-- مورد نقدي بدون حساب --</option>';
+        cachedSuppliers.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.innerText = `${s.name} (${s.companyName || s.phone})`;
+          sel.appendChild(opt);
+        });
+
+      } catch (err) {
+        PhonePro.showToast('تعذر تحميل الموردين: ' + err.message, 'error');
+      }
+    }
+
+    async function deleteSupplier(id, name) {
+      if (!confirm(`هل أنت متأكد من حذف المورد "${name}"؟`)) return;
+      try {
+        await PhonePro.suppliers.remove(id);
+        PhonePro.showToast('تم حذف المورد بنجاح', 'success');
+        loadSuppliers();
+      } catch (err) {
+        PhonePro.showToast('تعذر حذف المورد: ' + err.message, 'error');
+      }
+    }
+
+    async function loadPurchases() {
+      try {
+        const page = await PhonePro.suppliers.getPurchases();
+        const tbody = document.getElementById('purchases-table-body');
+        tbody.innerHTML = '';
+
+        const purchases = page.content || [];
+        if (purchases.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="pp-u-empty-note">لا توجد فواتير تموين مسجلة</td></tr>';
+          return;
+        }
+
+        purchases.forEach(p => {
+          const tr = document.createElement('tr');
+          const dateStr = new Date(p.createdAt).toLocaleString('ar-DZ', { dateStyle: 'short', timeStyle: 'short' });
+
+          tr.innerHTML = `
+            <td style="font-family: var(--font-en); font-weight: 800; color: #C9A84C;">${p.invoiceNumber}</td>
+            <td class="pp-u-numfont">${dateStr}</td>
+            <td style="font-weight: 700;">${p.supplier ? p.supplier.name : 'مورد نقدي'}</td>
+            <td style="text-align: center; font-weight: 800;">${(p.items || []).length}</td>
+            <td style="font-family: var(--font-en); font-weight: 800; color: #fff;">${p.totalAmount} دج</td>
+            <td style="font-family: var(--font-en); color: #34d399;">${p.paidAmount} دج</td>
+            <td style="font-family: var(--font-en); color: ${p.balanceDue > 0 ? '#f87171' : '#94a3b8'}; font-weight: 800;">${p.balanceDue} دج</td>
+            <td>${p.receivedBy ? p.receivedBy.fullName : 'مسؤول المخزن'}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        PhonePro.showToast('تعذر تحميل فواتير الشراء: ' + err.message, 'error');
+      }
+    }
+
+    function switchView(view) {
+      if (view === 'suppliers') {
+        document.getElementById('view-suppliers').style.display = 'block';
+        document.getElementById('view-purchases').style.display = 'none';
+        document.getElementById('tab-suppliers-btn').classList.add('btn-primary', 'active');
+        document.getElementById('tab-suppliers-btn').classList.remove('btn-secondary');
+        document.getElementById('tab-purchases-btn').classList.add('btn-secondary');
+        document.getElementById('tab-purchases-btn').classList.remove('btn-primary', 'active');
+        loadSuppliers();
+      } else {
+        document.getElementById('view-suppliers').style.display = 'none';
+        document.getElementById('view-purchases').style.display = 'block';
+        document.getElementById('tab-purchases-btn').classList.add('btn-primary', 'active');
+        document.getElementById('tab-purchases-btn').classList.remove('btn-secondary');
+        document.getElementById('tab-suppliers-btn').classList.add('btn-secondary');
+        document.getElementById('tab-suppliers-btn').classList.remove('btn-primary', 'active');
+        loadPurchases();
+      }
+    }
+
+    function openAddSupplierModal() {
+      document.getElementById('supplier-modal').classList.add('active');
+    }
+
+    function closeAddSupplierModal() {
+      document.getElementById('supplier-modal').classList.remove('active');
+    }
+
+    async function submitAddSupplier(e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('supp-name').value.trim(),
+        companyName: document.getElementById('supp-company').value.trim(),
+        phone: document.getElementById('supp-phone').value.trim(),
+        phoneSecondary: document.getElementById('supp-phone2').value.trim(),
+        address: document.getElementById('supp-address').value.trim(),
+        rcNumber: document.getElementById('supp-rc').value.trim(),
+        notes: document.getElementById('supp-notes').value.trim()
+      };
+
+      try {
+        await PhonePro.suppliers.create(payload);
+        PhonePro.showToast('تمت إضافة المورد بنجاح!', 'success');
+        closeAddSupplierModal();
+        loadSuppliers();
+      } catch (err) {
+        PhonePro.showToast('فشل إضافة المورد: ' + err.message, 'error');
+      }
+    }
+
+    // --- Purchase Invoice Flow ---
+    async function openNewPurchaseModal() {
+      if (cachedProducts.length === 0) {
+        const prodPage = await PhonePro.products.getList(PhonePro.storeId, '', '', '', 0, 500);
+        cachedProducts = prodPage.content || [];
+      }
+      document.getElementById('purchase-items-container').innerHTML = '';
+      addPurchaseItemRow();
+      calcPurchaseTotals();
+      document.getElementById('purchase-modal').classList.add('active');
+    }
+
+    function openNewPurchaseForSupplier(supplierId) {
+      openNewPurchaseModal();
+      document.getElementById('pur-supplier-select').value = supplierId;
+    }
+
+    function closeNewPurchaseModal() {
+      document.getElementById('purchase-modal').classList.remove('active');
+    }
+
+    function addPurchaseItemRow() {
+      const container = document.getElementById('purchase-items-container');
+      const rowId = 'row-' + Date.now() + '-' + Math.floor(Math.random() * 100);
+
+      const div = document.createElement('div');
+      div.className = 'form-row';
+      div.id = rowId;
+      div.style.cssText = 'background: var(--bg-card); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); align-items: flex-end; margin-bottom: 4px;';
+
+      let options = '<option value="">-- اختر المنتج من المخزن --</option>';
+      cachedProducts.forEach(p => {
+        options += `<option value="${p.id}" data-cost="${p.costPrice}" data-retail="${p.retailPrice}">${p.name} (متوفر: ${p.currentStock})</option>`;
+      });
+
+      div.innerHTML = `
+        <div class="form-group" style="flex: 2;">
+          <label for="item-prod-${rowId}" class="pp-u-078">المنتج:</label>
+          <select id="item-prod-${rowId}" class="form-control item-product" required onchange="handleProductSelect('${rowId}', this)">
+            ${options}
+          </select>
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label for="item-qty-${rowId}" class="pp-u-078">الكمية المستلمة:</label>
+          <input id="item-qty-${rowId}" type="number" class="form-control item-qty" value="1" min="1" required oninput="calcPurchaseTotals()">
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label for="item-cost-${rowId}" class="pp-u-078">سعر الشراء للقطعة:</label>
+          <input id="item-cost-${rowId}" type="number" class="form-control item-cost" value="0" min="0" step="10" required oninput="calcPurchaseTotals()">
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label for="item-retail-${rowId}" class="pp-u-078">سعر البيع الجديد:</label>
+          <input id="item-retail-${rowId}" type="number" class="form-control item-retail" value="0" min="0" step="10">
+        </div>
+        <div class="form-group" style="flex: 0 0 35px;">
+          <button type="button" class="btn btn-sm btn-danger" onclick="document.getElementById('${rowId}').remove(); calcPurchaseTotals();">&times;</button>
+        </div>
+      `;
+
+      container.appendChild(div);
+    }
+
+    function handleProductSelect(rowId, selectEl) {
+      const selectedOpt = selectEl.options[selectEl.selectedIndex];
+      const cost = selectedOpt.getAttribute('data-cost') || 0;
+      const retail = selectedOpt.getAttribute('data-retail') || 0;
+      const row = document.getElementById(rowId);
+      if (row) {
+        row.querySelector('.item-cost').value = cost;
+        row.querySelector('.item-retail').value = retail;
+      }
+      calcPurchaseTotals();
+    }
+
+    function calcPurchaseTotals() {
+      let subtotal = 0;
+      const rows = document.querySelectorAll('#purchase-items-container .form-row');
+      rows.forEach(r => {
+        const qty = parseFloat(r.querySelector('.item-qty').value) || 0;
+        const cost = parseFloat(r.querySelector('.item-cost').value) || 0;
+        subtotal += qty * cost;
+      });
+
+      const discount = parseFloat(document.getElementById('pur-discount').value) || 0;
+      const total = Math.max(0, subtotal - discount);
+      document.getElementById('pur-total-amount').value = total;
+
+      let paid = parseFloat(document.getElementById('pur-paid').value);
+      if (isNaN(paid)) {
+        paid = total;
+        document.getElementById('pur-paid').value = total;
+      }
+      const due = Math.max(0, total - paid);
+      document.getElementById('pur-balance-due').value = due;
+    }
+
+    async function submitNewPurchase(e) {
+      e.preventDefault();
+
+      const rows = document.querySelectorAll('#purchase-items-container .form-row');
+      if (rows.length === 0) {
+        PhonePro.showToast('الرجاء إضافة منتج واحد على الأقل', 'warning');
+        return;
+      }
+
+      const items = [];
+      for (const r of rows) {
+        const productId = r.querySelector('.item-product').value;
+        if (!productId) {
+          PhonePro.showToast('يرجى اختيار المنتج لكل البنود', 'warning');
+          return;
+        }
+        items.push({
+          productId: productId,
+          quantity: parseInt(r.querySelector('.item-qty').value) || 1,
+          unitCost: parseFloat(r.querySelector('.item-cost').value) || 0,
+          newRetailPrice: parseFloat(r.querySelector('.item-retail').value) || 0
+        });
+      }
+
+      const payload = {
+        supplierId: document.getElementById('pur-supplier-select').value || null,
+        supplierInvoiceNumber: document.getElementById('pur-supplier-inv').value.trim(),
+        paymentMethod: document.getElementById('pur-payment-method').value,
+        discountAmount: parseFloat(document.getElementById('pur-discount').value) || 0,
+        paidAmount: parseFloat(document.getElementById('pur-paid').value) || 0,
+        items: items
+      };
+
+      try {
+        const purchase = await PhonePro.suppliers.createPurchase(payload);
+        PhonePro.showToast(`تم توريد المنتجات وزيادة المخزون بنجاح! رقم الوصل: ${purchase.invoiceNumber}`, 'success');
+        closeNewPurchaseModal();
+        switchView('purchases');
+      } catch (err) {
+        PhonePro.showToast('تعذر تسجيل التوريد: ' + err.message, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadSuppliers();
+    });
+  </script>
+</body>
+</html>
+

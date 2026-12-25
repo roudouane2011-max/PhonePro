@@ -1,0 +1,197 @@
+/* ==========================================================================
+   EL GOLEA DEV — UNIFIED DESIGN SYSTEM 1.0
+   Design Tokens Adapter: Web & Electron CSS
+   Extracted & Synchronized with EL NAJAH SCHOOL Reference Theme
+   ========================================================================== */
+
+@font-face{font-family: 'Almarai';src:url('../fonts/Almarai-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family: 'Almarai';src:url('../fonts/Almarai-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family: 'Almarai';src:url('../fonts/Almarai-ExtraBold.ttf') format('truetype');font-weight:800;font-display:swap}
+
+@font-face{font-family: 'Cairo';src:url('../fonts/Cairo-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family: 'Cairo';src:url('../fonts/Cairo-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family: 'Cairo';src:url('../fonts/Cairo-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+
+:root {
+  /* Typography Families according to EL GOLEA Constitution Article 7 */
+  --font-main: 'Almarai', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Cairo', 'Almarai', sans-serif;
+  --font-ar: 'Almarai', sans-serif;
+  --font-cairo: 'Cairo', sans-serif;
+
+  /* Sovereign Colors — EL GOLEA DEV Constitution Article 2 */
+  --primary-dark: #0F1A3D;
+  --primary-mid: #1A2D6B;
+  --primary: #1A2D6B;
+  --primary-light: #2563EB;
+  --primary-lighter: #3B82F6;
+  --primary-rgb: 26, 45, 107;
+  --primary-glow: rgba(26, 45, 107, 0.40);
+
+  /* Algerian Gold */
+  --accent-gold: #C9A84C;
+  --accent-warm: #E8C76A;
+  --gold: #C9A84C;
+  --gold-glow: rgba(201, 168, 76, 0.30);
+  --gold-gradient: linear-gradient(135deg, #E8C76A 0%, #C9A84C 100%);
+  --brand-gradient: linear-gradient(135deg, #0F1A3D 0%, #1A2D6B 60%, #2563EB 100%);
+  --brand-glow: 0 0 20px rgba(201, 168, 76, 0.25);
+
+  /* Sovereign Status Colors (Article 2.2) */
+  --success: #10B981;
+  --success-light: #34D399;
+  --green: #10B981;
+  --warning: #F59E0B;
+  --warning-light: #FBBF24;
+  --danger: #EF4444;
+  --danger-light: #F87171;
+  --info: #3B82F6;
+  --info-light: #60A5FA;
+
+  /* Typography System (High Contrast Crisp Radiance) */
+  --text: #F8FAFC;
+  --text-main: #FFFFFF;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --text-dark: #020617;
+  --sidebar-active-text: #FFFFFF;
+
+  /* Dark Theme Surfaces (Deep Obsidian Neo-Glass — Article 2.1) */
+  --bg-dark: #070B14;
+  --bg-body: #070B14;
+  --bg-card: #0D1424;
+  --bg-card-hover: #141F38;
+  --bg-card-elevated: #0F1A3D;
+  --bg-input: #0D1424;
+  --bg-sidebar: #090E1C;
+  --bg-sidebar-glass: #090E1C;
+  --bg-header: #090E1C;
+  --bg-secondary: #0D1629;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-light: rgba(201, 168, 76, 0.28);
+  --border-hover: rgba(255, 255, 255, 0.25);
+  --border-gold: rgba(201, 168, 76, 0.40);
+  --border-sidebar: rgba(255, 255, 255, 0.10);
+  
+  /* Standard Shadows (Article 8: Flat cards, zero text shadow, single soft elevation) */
+  --shadow-card: none;
+  --shadow-elevated: 0 8px 24px -4px rgba(0, 0, 0, 0.50);
+  --shadow-lotus: 0 4px 16px rgba(26, 45, 107, 0.30);
+
+  /* Spacing Tokens */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Typography Scale */
+  --text-2xs: 0.75rem;    /* 12px */
+  --text-xs: 0.8125rem;   /* 13px */
+  --text-sm: 0.875rem;    /* 14px */
+  --text-base: 0.9375rem; /* 15px */
+  --text-md: 1rem;        /* 16px */
+  --text-lg: 1.125rem;    /* 18px */
+  --text-xl: 1.25rem;     /* 20px */
+  --text-2xl: 1.5rem;     /* 24px */
+  --text-3xl: 1.875rem;   /* 30px */
+
+  --leading-none: 1;
+  --leading-tight: 1.25;
+  --leading-snug: 1.375;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+  --leading-loose: 2;
+
+  /* Shapes & Animations */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+  --transition: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow: 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Control Heights */
+  --sidebar-width: 272px;
+  --sidebar-collapsed: 70px;
+  --topbar-height: 64px;
+  --h-input: 44px;
+  --h-btn: 44px;
+  --h-btn-sm: 36px;
+  --h-btn-lg: 50px;
+
+  /* Fonts Families */
+  --font-primary: 'Almarai', sans-serif;
+  --font-heading: 'Almarai', sans-serif;
+  --font-en: 'Almarai', sans-serif;
+  --font-mono: 'Almarai', sans-serif;
+}
+
+/* Light Theme Variables (Porcelain Sapphire & High Contrast WCAG AAA) */
+body.theme-light,
+.theme-light {
+  --primary: #1D4ED8;
+  --primary-light: #2563EB;
+  --primary-lighter: #3B82F6;
+  --primary-dark: #1E40AF;
+  --primary-rgb: 29, 78, 216;
+  --primary-glow: rgba(29, 78, 216, 0.16);
+
+  --accent: #B45309;
+  --accent-light: #D97706;
+  --accent-dark: #92400E;
+  --gold: #B45309;
+  --gold-glow: rgba(217, 119, 6, 0.18);
+  --gold-gradient: linear-gradient(135deg, #D97706 0%, #B45309 100%);
+  --brand-gradient: linear-gradient(135deg, #1E40AF 0%, #2563EB 55%, #3B82F6 100%);
+  --brand-gradient-2: linear-gradient(135deg, #1E40AF 0%, #059669 100%);
+  --brand-glow: 0 4px 16px rgba(29, 78, 216, 0.15);
+
+  --green: #059669;
+  --green-light: #10B981;
+  --green-dark: #047857;
+  --success: #059669;
+  --success-light: #10B981;
+
+  --danger: #DC2626;
+  --danger-light: #EF4444;
+  --warning: #D97706;
+  --warning-light: #F59E0B;
+  --info: #0284C7;
+  --info-light: #0EA5E9;
+
+  --text: #0F172A;
+  --text-main: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #64748B;
+  --text-dark: #020617;
+  --sidebar-active-text: #1D4ED8;
+
+  --bg-dark: #F1F5F9;
+  --bg-body: #F6F8FC;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F8FAFD;
+  --bg-card-elevated: #FFFFFF;
+  --bg-input: #FFFFFF;
+  --bg-sidebar: #FFFFFF;
+  --bg-sidebar-glass: rgba(255, 255, 255, 0.96);
+  --bg-header: rgba(255, 255, 255, 0.94);
+  --bg-secondary: #F1F5F9;
+  --border: #E2E8F0;
+  --border-light: rgba(29, 78, 216, 0.12);
+  --border-hover: #CBD5E1;
+  --border-gold: rgba(217, 119, 6, 0.35);
+  --border-sidebar: #E2E8F0;
+  --border-glass: #E2E8F0;
+  --shadow: rgba(15, 23, 42, 0.06);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.03), 0 4px 14px -2px rgba(15, 23, 42, 0.05);
+  --shadow-elevated: 0 12px 28px -4px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.03);
+  --shadow-lotus: 0 8px 24px rgba(29, 78, 216, 0.10);
+}
+

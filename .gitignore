@@ -1,0 +1,86 @@
+# ---------- build output ----------
+target/
+build/
+out/
+bin/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.war
+*.apk
+*.aab
+
+# ---------- IDE ----------
+.idea/
+*.iml
+.vscode/
+*.swp
+.settings/
+.project
+.classpath
+
+# ---------- gradle ----------
+android/.gradle/
+android/local.properties
+android/build/
+
+# ---------- secrets (NEVER commit) ----------
+.env
+.env.*
+*.env
+secrets.bin
+*.pem
+*.p12
+*.jks
+*.keystore
+
+# ---------- generated / local ----------
+logs/
+*.log
+*.err
+_phonepro_report*.txt
+phonepro-src.zip
+*.dump
+*.sql.gz
+hs_err_pid*
+
+# ---------- OS ----------
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- PhonePro build artifacts ---
+android/app/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+backend/target/
+desktop/node_modules/
+*.bak
+secrets.env
+_*.txt
+PhonePro_context.zip
+PhonePro_diag.zip
+
+# --- runtime data & built installers (not source) ---
+data/*.db
+data/*.db-shm
+data/*.db-wal
+installer/Output/
+installer/package/
+desktop-native/*.exe
+PhonePro-Companion*.apk
+android/key.properties
+
+# --- strict upload exclusions (2026-12-25) ---
+secrets/
+**/secrets.env
+**/key.properties
+**/local.properties
+**/google-services.json
+node_modules/
+*.bak*
+*.db
+*.sqlite*
+installer/Output/
+installer/package/

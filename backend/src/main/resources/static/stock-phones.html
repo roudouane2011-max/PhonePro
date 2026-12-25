@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#070B14}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhonePro - مخزون الهواتف النقالة</title>
+  <link rel="stylesheet" href="/assets/css/phonepro.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar"></aside>
+
+    <!-- Main Workspace -->
+    <main class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-search" style="width: 400px;">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          <input type="text" id="phone-search-input" placeholder="بحث برقم IMEI، الموديل، اللون..." onkeyup="searchPhones()">
+        </div>
+
+        <div class="topbar-actions">
+          <a href="/police-register.html" class="btn btn-primary">
+            + إضافة هاتف مستعمل (عبر سجل الشراء)
+          </a>
+        </div>
+      </header>
+
+      <div class="page-container">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>مخزون الهواتف النقالة الفردي</h2>
+            <p>تتبع دقيق لكل هاتف برقم IMEI، حالة الجهاز، صحة البطارية، وسعر البيع والضمان</p>
+          </div>
+        </div>
+
+        <!-- Phones Inventory Table -->
+        <div class="data-table-card">
+          <div class="table-responsive">
+            <table class="pro-table">
+              <thead>
+                <tr>
+                  <th>الماركة والموديل</th>
+                  <th>رقم IMEI 1</th>
+                  <th>الحالة</th>
+                  <th>درجة النظافة</th>
+                  <th>صحة البطارية</th>
+                  <th>اللون</th>
+                  <th>سعر الشراء</th>
+                  <th>سعر البيع المقترح</th>
+                  <th>الضمان</th>
+                  <th>الحالة الحالية</th>
+                </tr>
+              </thead>
+              <tbody id="stock-phones-rows">
+                <tr><td colspan="10" class="pp-u-empty-note">جاري تحميل مخزون الهواتف...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="/assets/js/phonepro-api.js"></script>
+    <script src="/assets/js/phonepro-spa.js"></script>
+  <script>
+    async function loadStockPhones(query = '') {
+      try {
+        const page = await PhonePro.catalog.getStockPhones(PhonePro.storeId, query);
+        const tbody = document.getElementById('stock-phones-rows');
+        tbody.innerHTML = '';
+
+        if (!page.content || page.content.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="10" class="pp-u-empty-note">لا توجد هواتف مسجلة في المخزن</td></tr>';
+          return;
+        }
+
+        page.content.forEach(phone => {
+          const tr = document.createElement('tr');
+          const modelName = phone.model ? phone.model.modelName : (phone.product ? phone.product.name : '--');
+          const brandName = phone.model && phone.model.brand ? phone.model.brand.name : '';
+
+          tr.innerHTML = `
+            <td style="font-weight: 800; color: #fff;">${brandName} ${modelName}</td>
+            <td style="font-family: var(--font-en); font-weight: 700; color: #C9A84C;">${phone.imei1}</td>
+            <td><span class="security-badge">${phone.conditionType || 'USED'}</span></td>
+            <td><span class="zero-knowledge-badge">${phone.conditionGrade || 'GRADE_B'}</span></td>
+            <td style="font-family: var(--font-en); font-weight: 700; color: #34d399;">${phone.batteryHealthPct ? phone.batteryHealthPct + '%' : '--'}</td>
+            <td>${phone.color || '--'}</td>
+            <td style="font-family: var(--font-en); color: var(--text-secondary);">${phone.purchasePrice} دج</td>
+            <td style="font-family: var(--font-en); font-weight: 800; color: #34d399;">${phone.salePrice} دج</td>
+            <td>${phone.warrantyMonths || 3} أشهر</td>
+            <td><span class="zero-knowledge-badge">${phone.status}</span></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        console.error('Error loading stock phones:', err);
+      }
+    }
+
+    function searchPhones() {
+      const q = document.getElementById('phone-search-input').value.trim();
+      loadStockPhones(q);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadStockPhones();
+    });
+  </script>
+</body>
+</html>
+

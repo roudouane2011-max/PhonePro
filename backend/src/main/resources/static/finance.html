@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#070B14}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhonePro - الصندوق المالي والديون</title>
+  <link rel="stylesheet" href="/assets/css/phonepro.css">
+  <style>
+    .finance-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .metric-val {
+      font-family: var(--font-display);
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin: 8px 0;
+      color: #FFFFFF;
+      letter-spacing: 0.5px;
+    }
+    .metric-val.gold { color: var(--gold); }
+    .metric-val.green { color: var(--success); }
+    .metric-val.red { color: var(--danger); }
+    .form-inline-grid {
+      display: grid;
+      grid-template-columns: 180px 200px 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+    @media (max-width: 900px) {
+      .form-inline-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar"></aside>
+
+    <!-- Main Workspace -->
+    <main class="main-wrapper">
+      <header class="topbar">
+        <div style="font-weight: 800; font-size: 1.2rem; color: #fff; display: flex; align-items: center; gap: 10px;">
+          <span>إدارة الصندوق المالي والديون (Cash &amp; Debts)</span>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn btn-secondary" onclick="refreshFinanceData()" style="padding: 8px 14px; font-size: 0.85rem;">تحديث البيانات</button>
+        </div>
+      </header>
+
+      <div class="page-container">
+        <!-- Financial Overview Cards -->
+        <div class="finance-grid">
+          <div class="metric-card" style="border-right: 4px solid var(--gold);">
+            <div class="metric-label">الرصيد النقدي الفعلي في الصندوق</div>
+            <div class="metric-val gold"><span id="balance">—</span> <span class="pp-u-120">دج</span></div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); display: flex; justify-content: space-between; margin-top: 8px;">
+              <span>المدخول: <strong id="total-in" style="color: var(--success); direction: ltr;">—</strong> دج</span>
+              <span>المصروف: <strong id="total-out" style="color: var(--danger); direction: ltr;">—</strong> دج</span>
+            </div>
+          </div>
+
+          <div class="metric-card" style="border-right: 4px solid var(--success);">
+            <div class="metric-label">ديون مستحقة للمحل (على الزبائن)</div>
+            <div class="metric-val green"><span id="receivable">—</span> <span class="pp-u-120">دج</span></div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;">
+              مبالغ مبيعات غير مسددة بالكامل
+            </div>
+          </div>
+
+          <div class="metric-card" style="border-right: 4px solid var(--danger);">
+            <div class="metric-label">ديون مستحقة على المحل (للموردين)</div>
+            <div class="metric-val red"><span id="payable">—</span> <span class="pp-u-120">دج</span></div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;">
+              فواتير شراء مستلزمات وهواتف قيد الدفع
+            </div>
+          </div>
+        </div>
+
+        <!-- Manual Cash Movement -->
+        <div class="metric-card pp-u-mb-15">
+          <div style="font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 0.8rem; display: flex; align-items: center; justify-content: space-between;">
+            <span>تسجيل حركة نقدية يدوية في الصندوق</span>
+            <span style="font-size: 0.8rem; color: var(--gold); border: 1px solid var(--border-gold); padding: 2px 8px; border-radius: 4px;">تسجيل فوري معتمد</span>
+          </div>
+          <form id="manual-form" class="form-inline-grid" onsubmit="submitManualMovement(event)">
+            <div class="form-group pp-u-mb-0">
+              <label for="direction">نوع الحركة *</label>
+              <select class="form-control" id="direction" required>
+                <option value="IN">إدخال نقدي (إيداع)</option>
+                <option value="OUT">مصروف نقدي (سحب)</option>
+              </select>
+            </div>
+            <div class="form-group pp-u-mb-0">
+              <label for="amount">المبلغ بالدينار (دج) *</label>
+              <input type="number" class="form-control" id="amount" min="1" step="0.01" required placeholder="0.00">
+            </div>
+            <div class="form-group pp-u-mb-0">
+              <label for="description">البيان / سبب الحركة *</label>
+              <input type="text" class="form-control" id="description" maxlength="200" required placeholder="مثال: فاتورة كهرباء، رأس مال إضافي، شراء قهوة...">
+            </div>
+            <button type="submit" id="save" class="btn btn-primary" style="height: 42px; padding: 0 20px;"> تأكيد وتسجيل
+            </button>
+          </form>
+          <div id="message" style="margin-top: 8px; font-size: 0.9rem; color: var(--gold);"></div>
+        </div>
+
+        <!-- Tables Layout -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+          
+          <!-- Cash Movements Table -->
+          <div class="metric-card">
+            <div style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+              <span>سجل آخر الحركات النقدية (100)</span>
+            </div>
+            <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>الوقت</th>
+                    <th>الاتجاه</th>
+                    <th>المبلغ</th>
+                    <th>المصدر</th>
+                    <th>البيان</th>
+                  </tr>
+                </thead>
+                <tbody id="rows">
+                  <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">جارٍ جلب البيانات...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Debts Table -->
+          <div class="metric-card">
+            <div style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+              <span>فواتير البيع والشراء غير المسددة</span>
+            </div>
+            <div id="debt-message" style="font-size: 0.85rem; color: var(--gold); margin-bottom: 8px;"></div>
+            <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>رقم الفاتورة</th>
+                    <th>النوع</th>
+                    <th>المتبقي</th>
+                    <th>الإجراء</th>
+                  </tr>
+                </thead>
+                <tbody id="debt-rows">
+                  <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">جارٍ جلب البيانات...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="/assets/js/phonepro-api.js"></script>
+    <script src="/assets/js/phonepro-spa.js"></script>
+  <script>
+    const message = document.getElementById('message');
+    const debtMessage = document.getElementById('debt-message');
+    const saveButton = document.getElementById('save');
+
+    function formatMinor(value) {
+      if (value === undefined || value === null) return '0.00';
+      try {
+        let n = BigInt(value);
+        const sign = n < 0n ? '-' : '';
+        if (n < 0n) n = -n;
+        return sign + (n / 100n).toString() + '.' + (n % 100n).toString().padStart(2, '0');
+      } catch (e) {
+        return Number(value || 0).toFixed(2);
+      }
+    }
+
+    async function loadCash() {
+      try {
+        const data = await PhonePro.request('/finance/cash');
+        document.getElementById('balance').textContent = formatMinor(data.balanceMinor);
+        document.getElementById('total-in').textContent = formatMinor(data.totalInMinor);
+        document.getElementById('total-out').textContent = formatMinor(data.totalOutMinor);
+        
+        const body = document.getElementById('rows');
+        body.replaceChildren();
+
+        if (!data.movements || data.movements.length === 0) {
+          body.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--text-muted);">لا توجد حركات مسجلة حالياً</td></tr>';
+          return;
+        }
+
+        for (const row of data.movements) {
+          const tr = document.createElement('tr');
+          const isIncome = row.direction === 'IN';
+          
+          tr.innerHTML = `
+            <td style="font-size: 0.8rem; color: var(--text-muted);">${row.created_at ? row.created_at.replace('T', ' ').substring(0, 16) : '—'}</td>
+            <td>
+              <span class="badge ${isIncome ? 'badge-success' : 'badge-danger'}" style="padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; background: ${isIncome ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)'}; color: ${isIncome ? 'var(--success)' : 'var(--danger)'};">
+                ${isIncome ? 'دخول' : 'خروج'}
+              </span>
+            </td>
+            <td style="font-weight: 700; color: ${isIncome ? 'var(--success)' : 'var(--danger)'}; direction: ltr; text-align: right;">
+              ${formatMinor(row.amount_minor)} دج
+            </td>
+            <td style="font-size: 0.85rem;"><span style="color: var(--gold);">${row.source_type || 'MANUAL'}</span></td>
+            <td style="font-size: 0.85rem;">${row.description || '—'}</td>
+          `;
+          body.appendChild(tr);
+        }
+      } catch (err) {
+        console.error('Failed to load cash:', err);
+        message.textContent = 'تعذر تحميل بيانات الصندوق: ' + err.message;
+      }
+    }
+
+    async function loadDebts() {
+      try {
+        const data = await PhonePro.request('/finance/debts');
+        document.getElementById('receivable').textContent = formatMinor(data.receivableMinor);
+        document.getElementById('payable').textContent = formatMinor(data.payableMinor);
+
+        const body = document.getElementById('debt-rows');
+        body.replaceChildren();
+
+        if (!data.obligations || data.obligations.length === 0) {
+          body.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--text-muted);">لا توجد ديون معلقة</td></tr>';
+          return;
+        }
+
+        for (const debt of data.obligations) {
+          const tr = document.createElement('tr');
+          const isReceivable = debt.direction === 'RECEIVABLE';
+          
+          tr.innerHTML = `
+            <td style="font-weight: 700; color: #FFFFFF;">${debt.invoice || 'INV-TEMP'}</td>
+            <td>
+              <span style="font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; background: ${isReceivable ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)'}; color: ${isReceivable ? 'var(--success)' : 'var(--danger)'};">
+                ${isReceivable ? 'مستحق للمحل (زبون)' : 'مستحق لمورد'}
+              </span>
+            </td>
+            <td style="font-weight: 700; color: var(--gold); direction: ltr; text-align: right;">
+              ${formatMinor(debt.remaining_minor)} دج
+            </td>
+            <td>
+              <button class="btn btn-sm btn-primary" onclick="payDebt('${debt.id}')" style="padding: 3px 8px; font-size: 0.8rem;"> تسديد
+              </button>
+            </td>
+          `;
+          body.appendChild(tr);
+        }
+      } catch (err) {
+        console.error('Failed to load debts:', err);
+        debtMessage.textContent = 'تعذر تحميل الديون: ' + err.message;
+      }
+    }
+
+    async function submitManualMovement(event) {
+      event.preventDefault();
+      const amount = document.getElementById('amount').value;
+      const description = document.getElementById('description').value.trim();
+      const direction = document.getElementById('direction').value;
+      
+      if (!description || !amount) return;
+      if (!confirm('هل أنت متأكد من تسجيل هذه الحركة في الصندوق؟')) return;
+
+      saveButton.disabled = true;
+      message.textContent = 'جارٍ الحفظ...';
+
+      try {
+        const requestId = crypto.randomUUID();
+        await PhonePro.request('/finance/cash/manual', {
+          method: 'POST',
+          body: JSON.stringify({
+            requestId,
+            direction,
+            amount,
+            description
+          })
+        });
+        document.getElementById('manual-form').reset();
+        PhonePro.showToast('تم تسجيل الحركة بنجاح!', 'success');
+        message.textContent = 'تم تسجيل الحركة بنجاح في الصندوق.';
+        await loadCash();
+      } catch (error) {
+        message.textContent = 'تعذر تسجيل الحركة: ' + error.message;
+        PhonePro.showToast(error.message, 'error');
+      } finally {
+        saveButton.disabled = false;
+      }
+    }
+
+    async function payDebt(debtId) {
+      const amount = prompt('أدخل مبلغ التسديد بالدينار:');
+      if (amount === null || !amount.trim()) return;
+      const method = prompt('طريقة الدفع (CASH أو CARD أو BARIDIMOB):', 'CASH');
+      if (method === null) return;
+      if (!confirm(`تأكيد تسجيل تسديد بمبلغ ${amount} دج؟`)) return;
+
+      debtMessage.textContent = 'جارٍ تسجيل التسديد...';
+      try {
+        await PhonePro.request('/finance/debts/' + encodeURIComponent(debtId) + '/payments', {
+          method: 'POST',
+          body: JSON.stringify({
+            requestId: crypto.randomUUID(),
+            amount: amount.trim(),
+            paymentMethod: method.trim().toUpperCase()
+          })
+        });
+        PhonePro.showToast('تم تسجيل التسديد بنجاح!', 'success');
+        debtMessage.textContent = 'تم تسجيل التسديد بنجاح.';
+        await Promise.all([loadDebts(), loadCash()]);
+      } catch (error) {
+        debtMessage.textContent = 'تعذر التسديد: ' + error.message;
+        PhonePro.showToast(error.message, 'error');
+      }
+    }
+
+    async function refreshFinanceData() {
+      await Promise.all([loadCash(), loadDebts()]);
+      PhonePro.showToast('تم تحديث البيانات المالية', 'info');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      refreshFinanceData();
+    });
+  </script>
+</body>
+</html>
+

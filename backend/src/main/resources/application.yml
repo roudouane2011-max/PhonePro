@@ -1,0 +1,143 @@
+# =====================================================================
+#  PhonePro backend - PHASE 0 configuration
+#
+#  NON-NEGOTIABLE RULE OF THIS FILE:
+#  there is not a single real secret as a default value. Everything that
+#  matters comes from the environment. StartupGuard refuses to start if a
+#  secret is missing or is still the old public default.
+#
+#  Run scripts/set-phonepro-secrets.ps1 once to generate them.
+# =====================================================================
+spring:
+  application:
+    name: phonepro-backend
+  jmx:
+    enabled: false
+
+  jackson:
+    serialization:
+      fail-on-empty-beans: false
+      write-dates-as-timestamps: false
+
+  datasource:
+    # SQLite: one file, no server. The directory is created by the app if missing.
+    # journal_mode=WAL -> readers never block the writer; busy_timeout -> waits instead
+    # of throwing SQLITE_BUSY; foreign_keys=on -> SQLite enforces FKs only when asked.
+    url: jdbc:sqlite:${DB_PATH:D:/App/DevAdminPanel/PhonePro/data/phonepro.db}?journal_mode=WAL&busy_timeout=5000&foreign_keys=on&synchronous=NORMAL
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      # SQLite allows a single writer. A small pool avoids SQLITE_BUSY storms.
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      # SQLite: the schema is owned by db/migration-sqlite/*.sql and applied by
+      # SqliteMigrationRunner. Hibernate never touches the schema.
+      ddl-auto: none
+    show-sql: false
+    # open-in-view left at its default (true) on purpose: the current controllers
+    # return JPA entities and rely on it. Fixing that is a PHASE 1 task.
+    properties:
+      hibernate:
+        dialect: org.hibernate.community.dialect.SQLiteDialect
+        # UUIDs are stored as char(36) TEXT in SQLite (readable + indexable).
+        # Without this Hibernate binds them as BLOBs and every UPDATE/DELETE
+        # silently matches 0 rows -> StaleStateException.
+        type:
+          preferred_uuid_jdbc_type: CHAR
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+          # keeps BigDecimal as exact decimal text instead of binary float
+          batch_size: 30
+
+  flyway:
+    enabled: false          # Flyway has no official SQLite support -> replaced by SqliteMigrationRunner
+  sql:
+    init:
+      mode: never           # migrations are applied by SqliteMigrationRunner, not at context start
+
+  # PHASE 0 FIX: this block was nested under "server:" so spring.mail.* was always
+  # empty and every verification email silently failed.
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 20MB
+
+server:
+  port: ${SERVER_PORT:8095}
+  address: ${SERVER_ADDRESS:0.0.0.0}
+  error:
+    # PHASE 0: was "always" -> stack traces and SQL details reached the browser.
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+app:
+  version: 1.3.5
+  jwt:
+    secret: ${JWT_SECRET}                      # no default: openssl rand -base64 48
+    issuer: phonepro
+    access-token-expiry-ms: 900000             # 15 minutes
+    refresh-token-expiry-ms: 604800000         # 7 days
+
+  license:
+    product-code: ${LICENSE_PRODUCT_CODE:PHONE_PRO}
+    devcenter-url: ${DEVCENTER_URL:https://api.elgoleadevl.com}
+    devcenter-local-url: ${DEVCENTER_LOCAL_URL:http://localhost:8080}
+    # RSA public key of DeveloperCenter (content of devcenter-public.pem, one line).
+    # Default to active dc-C key.
+    devcenter-public-key: ${DEVCENTER_PUBLIC_KEY:MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp8Tb4GQGtQASlxfvBCoGxha6jnzVrlwGH92+/qGo/g5pIR8AH8j11bwsuYhhTNyNPjZjcMXd2jt9i81ZQrHDhtVV7QRk9h6Nx9Nf3XupCAKtfu+IAUAlIZlpwC6j11fFS5QP2mYMiTcwhxJjoWcoiH5y0M1P70eu1gJc5NKPUW1N2zCoHkMgtZPyNyda/afr92SIN+EcTlyLt1RUIp0NDXUn1ptdIftPySfEjaOqgG1epalDn4pSoaLznkDFDs3UIpMDFmLY2vs0CCgUM7/ITxG+PLVbc5wxutVRmhr7vB4cNbg5SgLZkoa9YHPWqqX9UXcj0un0gxaS6fqLrM0SYwIDAQAB}
+    app-version: ${APP_VERSION:1.3.0}
+    handshake-interval-minutes: 60
+    trial-days: 7
+    allow-offline-trial: ${ALLOW_OFFLINE_TRIAL:true}
+    http-timeout-seconds: 6
+
+  security:
+    encryption-key: ${DATA_ENCRYPTION_KEY}     # no default
+    emergency-pin-salt: ${EMERGENCY_PIN_SALT}  # no default: openssl rand -base64 24
+
+  cors:
+    # explicit list, never "*"
+    allowed-origins: ${CORS_ORIGINS:http://localhost:8095,http://127.0.0.1:8095}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health        # was health,info,metrics and publicly readable
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    mail:
+      enabled: false   # SMTP is optional (verification codes only); an unconfigured mail server must not mark the whole app DOWN - the launcher polls this endpoint
+
+logging:
+  level:
+    root: INFO
+    com.phonepro: INFO         # was DEBUG
+    org.springframework.security: INFO
+    org.flywaydb: INFO

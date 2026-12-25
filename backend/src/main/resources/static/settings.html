@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#070B14}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhonePro - الإعدادات</title>
+  <link rel="stylesheet" href="/assets/css/phonepro.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar"></aside>
+
+    <!-- Main Workspace -->
+    <main class="main-wrapper">
+      <header class="topbar">
+        <div style="font-weight: 800; font-size: 1.2rem; color: #fff;">
+          الإعدادات
+        </div>
+        <div class="topbar-actions">
+          <span class="security-badge">صفحة خاصة بمالك المحل</span>
+        </div>
+      </header>
+
+      <div class="page-container">
+
+        <!-- Shown when a non-owner reaches the page (the API also enforces OWNER) -->
+        <div class="metric-card" id="set-denied" style="display: none; margin-bottom: 1.5rem;">
+          <div class="pp-u-title-lg">للمالك فقط</div>
+          <p class="pp-u-subnote" style="margin-top: 8px;">صفحة الإعدادات متاحة لمالك المحل فقط. حسابك الحالي لا يملك هذه الصلاحية.</p>
+        </div>
+
+        <div class="metric-card" id="set-load-error" style="display: none; margin-bottom: 1.5rem;">
+          <div class="pp-u-title-lg">تعذر تحميل الإعدادات</div>
+          <p class="pp-u-subnote" style="margin-top: 8px;">حدث خطأ أثناء الاتصال بالخادم.</p>
+          <div style="margin-top: 12px;">
+            <button type="button" id="set-retry-btn" class="btn btn-secondary">إعادة المحاولة</button>
+          </div>
+        </div>
+
+        <div id="set-sections" style="display: none;">
+
+          <!-- 1) Store profile -->
+          <div class="metric-card" style="margin-bottom: 1.5rem;">
+            <div class="pp-u-title-lg">معلومات المحل</div>
+            <p class="pp-u-subnote">تظهر هذه المعلومات في وصل الاستلام وعقد شراء الهواتف المستعملة.</p>
+            <form id="set-store-form" style="margin-top: 14px;">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="set-store-name">اسم المحل *</label>
+                  <input class="form-control" id="set-store-name" type="text" maxlength="150" required>
+                </div>
+                <div class="form-group">
+                  <label for="set-store-legal">الاسم القانوني</label>
+                  <input class="form-control" id="set-store-legal" type="text" maxlength="200">
+                </div>
+                <div class="form-group">
+                  <label for="set-store-phone">هاتف المحل</label>
+                  <input class="form-control" id="set-store-phone" type="text" maxlength="50">
+                </div>
+              </div>
+              <div class="form-row" style="margin-top: 1rem;">
+                <div class="form-group">
+                  <label for="set-store-address">العنوان</label>
+                  <input class="form-control" id="set-store-address" type="text">
+                </div>
+                <div class="form-group">
+                  <label for="set-store-city">المدينة</label>
+                  <input class="form-control" id="set-store-city" type="text" maxlength="100">
+                </div>
+                <div class="form-group">
+                  <label for="set-store-wilaya">الولاية</label>
+                  <input class="form-control" id="set-store-wilaya" type="text" maxlength="100">
+                </div>
+              </div>
+              <div class="form-row" style="margin-top: 1rem;">
+                <div class="form-group">
+                  <label for="set-store-rc">السجل التجاري (RC)</label>
+                  <input class="form-control" id="set-store-rc" type="text" maxlength="50">
+                </div>
+                <div class="form-group">
+                  <label for="set-store-nif">الرقم الجبائي (NIF)</label>
+                  <input class="form-control" id="set-store-nif" type="text" maxlength="50">
+                </div>
+                <div class="form-group">
+                  <label for="set-store-nis">رقم التعريف الإحصائي (NIS)</label>
+                  <input class="form-control" id="set-store-nis" type="text" maxlength="50">
+                </div>
+                <div class="form-group">
+                  <label for="set-store-ai">رقم المادة (AI)</label>
+                  <input class="form-control" id="set-store-ai" type="text" maxlength="50">
+                </div>
+              </div>
+              <p id="set-store-error" style="display: none; margin-top: 10px; color: var(--danger); font-weight: 700;"></p>
+              <div style="margin-top: 14px;">
+                <button type="submit" class="btn btn-primary">حفظ معلومات المحل</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 2) Printing & receipt -->
+          <div class="metric-card" style="margin-bottom: 1.5rem;">
+            <div class="pp-u-title-lg">الطباعة والوصل</div>
+            <p class="pp-u-subnote">إعدادات وصل استلام الصيانة. عدد النسخ تفضيل محفوظ للمحل، والعدد الفعلي يُضبط من نافذة الطباعة.</p>
+            <form id="set-print-form" style="margin-top: 14px;">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="set-paper">حجم ورق الوصل</label>
+                  <select class="form-control" id="set-paper">
+                    <option value="mm80">حراري 80mm</option>
+                    <option value="mm58">حراري 58mm</option>
+                    <option value="a4">A4</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="set-copies">عدد النسخ</label>
+                  <input class="form-control" id="set-copies" type="number" min="1" max="3" step="1">
+                </div>
+              </div>
+              <div class="form-row" style="margin-top: 1rem;">
+                <div class="form-group">
+                  <label for="set-autoprint">الطباعة التلقائية</label>
+                  <label style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text-secondary);">
+                    <input id="set-autoprint" type="checkbox"> طباعة الوصل تلقائياً عند فتحه
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label for="set-showrcnif">بيانات التسجيل في الوصل</label>
+                  <label style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text-secondary);">
+                    <input id="set-showrcnif" type="checkbox"> إظهار السجل التجاري والرقم الجبائي في الوصل
+                  </label>
+                </div>
+              </div>
+              <div class="form-group" style="margin-top: 1rem;">
+                <label for="set-receipt-footer">نص تذييل الوصل</label>
+                <textarea class="form-control" id="set-receipt-footer" rows="2" maxlength="500" placeholder="مثال: شكراً لثقتكم بنا"></textarea>
+              </div>
+              <p id="set-print-error" style="display: none; margin-top: 10px; color: var(--danger); font-weight: 700;"></p>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
+                <button type="submit" class="btn btn-primary">حفظ إعدادات الطباعة</button>
+                <button type="button" id="set-receipt-preview-btn" class="btn btn-secondary">معاينة الوصل</button>
+              </div>
+              <p id="set-receipt-note" class="pp-u-subnote" style="display: none; margin-top: 8px;"></p>
+            </form>
+          </div>
+
+          <!-- 3) Contract -->
+          <div class="metric-card" style="margin-bottom: 1.5rem;">
+            <div class="pp-u-title-lg">عقد شراء المستعمل</div>
+            <p class="pp-u-subnote">نص الإقرار والتصريح الشرفي كما يظهر في العقد. هيكل العقد وخانات التوقيع والبصمة ثابتة ولا تتغير.</p>
+            <form id="set-contract-form" style="margin-top: 14px;">
+              <div class="form-group">
+                <label for="set-clauses">بنود العقد (الإقرار والتصريح الشرفي)</label>
+                <textarea class="form-control" id="set-clauses" rows="8" maxlength="20000"></textarea>
+              </div>
+              <div class="form-group" style="margin-top: 1rem;">
+                <label for="set-contract-footer">نص تذييل العقد</label>
+                <textarea class="form-control" id="set-contract-footer" rows="2" maxlength="500" placeholder="يظهر في أسفل العقد فوق زر الطباعة"></textarea>
+              </div>
+              <p id="set-contract-error" style="display: none; margin-top: 10px; color: var(--danger); font-weight: 700;"></p>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
+                <button type="submit" class="btn btn-primary">حفظ بنود العقد</button>
+                <button type="button" id="set-contract-preview-btn" class="btn btn-secondary">معاينة العقد</button>
+                <button type="button" id="set-clauses-restore-btn" class="btn btn-secondary">استعادة النص الافتراضي</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 4) Phone linking -->
+          <div class="metric-card" style="margin-bottom: 1.5rem;">
+            <div class="pp-u-title-lg">ربط الهاتف</div>
+            <p class="pp-u-subnote">اربط تطبيق الهاتف المرافق بهذا البرنامج عبر مسح رمز QR.</p>
+            <div class="form-row" style="margin-top: 14px; justify-content: center;">
+              <div class="form-group" style="display: none;">
+                <input class="form-control" id="set-lan-url" type="hidden">
+                <div id="set-lan-list" style="display: none;"></div>
+              </div>
+              <div class="form-group" style="display: none;">
+                <input class="form-control" id="set-tunnel-url" type="hidden">
+              </div>
+              <div class="form-group" style="display: flex; flex-direction: column; align-items: center;">
+                <label style="margin-bottom: 8px;">رمز QR لربط الهاتف</label>
+                <div style="background: #fff; padding: 12px; border-radius: 10px; width: fit-content; box-shadow: 0 4px 14px rgba(0,0,0,0.2);">
+                  <div id="set-qr"></div>
+                </div>
+              </div>
+            </div>
+            <ol style="margin-top: 14px; padding-inline-start: 20px; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.9;">
+              <li>وصّل الهاتف بنفس شبكة الواي فاي الخاصة بالمحل.</li>
+              <li>افتح تطبيق PhonePro في الهاتف وانتقل إلى إعدادات الربط.</li>
+              <li>امسح رمز QR أعلاه ثم احفظ وسجّل الدخول.</li>
+            </ol>
+          </div>
+
+          <!-- 5) Users -->
+          <div class="metric-card" style="margin-bottom: 1.5rem;">
+            <div class="pp-u-title-lg">المستخدمون</div>
+            <p class="pp-u-subnote">حسابات الدخول إلى البرنامج في هذا المحل. حساب المالك لا يمكن تعطيله.</p>
+
+            <div class="data-table-card" style="margin-top: 14px;">
+              <div class="table-responsive">
+                <table class="pro-table">
+                  <thead>
+                    <tr>
+                      <th>الاسم الكامل</th>
+                      <th>اسم الدخول</th>
+                      <th>الهاتف</th>
+                      <th>النوع</th>
+                      <th>العمولة %</th>
+                      <th>الحالة</th>
+                      <th>آخر دخول</th>
+                      <th>إجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody id="set-users-body">
+                    <tr><td colspan="8">جارٍ التحميل…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="set-reset-box" style="display: none; margin-top: 14px;">
+              <form id="set-reset-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="set-reset-password">كلمة مرور جديدة للمستخدم: <span id="set-reset-name"></span></label>
+                    <input class="form-control" id="set-reset-password" type="password" minlength="6" autocomplete="new-password">
+                  </div>
+                </div>
+                <p id="set-reset-error" style="display: none; margin-top: 10px; color: var(--danger); font-weight: 700;"></p>
+                <div style="display: flex; gap: 10px; margin-top: 12px;">
+                  <button type="submit" class="btn btn-primary">تعيين كلمة المرور</button>
+                  <button type="button" id="set-reset-cancel" class="btn btn-secondary">إلغاء</button>
+                </div>
+              </form>
+            </div>
+
+            <form id="set-user-form" style="margin-top: 18px;">
+              <div class="pp-u-title-lg" style="font-size: 1rem;">إضافة مستخدم</div>
+              <div class="form-row" style="margin-top: 10px;">
+                <div class="form-group">
+                  <label for="set-user-fullname">الاسم الكامل *</label>
+                  <input class="form-control" id="set-user-fullname" type="text" maxlength="150" required>
+                </div>
+                <div class="form-group">
+                  <label for="set-user-username">اسم الدخول *</label>
+                  <input class="form-control" id="set-user-username" type="text" maxlength="50" required>
+                </div>
+                <div class="form-group">
+                  <label for="set-user-password">كلمة المرور * (6 أحرف على الأقل)</label>
+                  <input class="form-control" id="set-user-password" type="password" minlength="6" autocomplete="new-password" required>
+                </div>
+              </div>
+              <div class="form-row" style="margin-top: 1rem;">
+                <div class="form-group">
+                  <label for="set-user-phone">الهاتف</label>
+                  <input class="form-control" id="set-user-phone" type="text" maxlength="50">
+                </div>
+                <div class="form-group">
+                  <label for="set-user-email">البريد الإلكتروني</label>
+                  <input class="form-control" id="set-user-email" type="email" maxlength="100">
+                </div>
+                <div class="form-group">
+                  <label for="set-user-commission">نسبة العمولة %</label>
+                  <input class="form-control" id="set-user-commission" type="number" min="0" step="0.5" value="0">
+                </div>
+                <div class="form-group">
+                  <label for="set-user-technician">نوع الحساب</label>
+                  <label style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text-secondary);">
+                    <input id="set-user-technician" type="checkbox"> حساب تقني صيانة
+                  </label>
+                </div>
+              </div>
+              <p id="set-user-error" style="display: none; margin-top: 10px; color: var(--danger); font-weight: 700;"></p>
+              <div style="margin-top: 14px;">
+                <button type="submit" class="btn btn-primary">إضافة المستخدم</button>
+              </div>
+            </form>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/assets/js/phonepro-api.js"></script>
+  <script src="/assets/js/phonepro-spa.js"></script>
+  <script src="/assets/js/lib/qrcode.min.js"></script>
+  <script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var defaults = {};
+    var resetTargetId = null;
+
+    function showError(id, msg) {
+      var el = $(id);
+      if (!el) return;
+      el.textContent = msg || '';
+      el.style.display = msg ? 'block' : 'none';
+    }
+    function errMsg(e, fallback) {
+      return (e && e.message) ? e.message : fallback;
+    }
+
+    // ---- document tab idiom (same as intake): open in the click gesture,
+    // ---- fetch with the Bearer token (+ one refresh retry), write the HTML.
+    async function openHtmlTab(loader) {
+      var tab = window.open('', '_blank');
+      if (!tab) { PhonePro.showToast('المتصفح حظر النافذة المنبثقة. اسمح بها ثم أعد المحاولة.', 'error'); return; }
+      try {
+        var html = await loader();
+        tab.document.open(); tab.document.write(html); tab.document.close();
+      } catch (e) {
+        tab.close();
+        PhonePro.showToast(errMsg(e, 'تعذر فتح المعاينة.'), 'error');
+      }
+    }
+    async function fetchHtml(url, options) {
+      var load = function () {
+        return fetch(url, Object.assign({}, options, {
+          headers: Object.assign({ 'Authorization': 'Bearer ' + PhonePro.token }, (options && options.headers) || {}),
+          cache: 'no-store'
+        }));
+      };
+      var res = await load();
+      if (res.status === 401 && PhonePro.tryRefresh && await PhonePro.tryRefresh()) res = await load();
+      if (!res.ok) {
+        var data = await res.json().catch(function () { return null; });
+        throw new Error((data && data.message) || ('HTTP ' + res.status));
+      }
+      return res.text();
+    }
+
+    // ---------------------------------------------------------------- load
+    async function loadAll() {
+      showError('set-load-error', '');
+      $('set-load-error').style.display = 'none';
+      try {
+        var store = await PhonePro.request('/settings/store');
+        fillStore(store);
+        var options = await PhonePro.request('/settings/options');
+        fillOptions(options);
+        try { defaults = await PhonePro.request('/settings/defaults'); } catch (e) { defaults = {}; }
+        $('set-sections').style.display = 'block';
+        $('set-denied').style.display = 'none';
+        loadConnection();
+        loadUsers();
+      } catch (e) {
+        if (e && e.status === 403) {
+          $('set-denied').style.display = 'block';
+          $('set-sections').style.display = 'none';
+        } else {
+          $('set-load-error').style.display = 'block';
+        }
+      }
+    }
+
+    function fillStore(s) {
+      $('set-store-name').value = s.name || '';
+      $('set-store-legal').value = s.legalName || '';
+      $('set-store-phone').value = s.phone || '';
+      $('set-store-address').value = s.address || '';
+      $('set-store-city').value = s.city || '';
+      $('set-store-wilaya').value = s.stateWilaya || '';
+      $('set-store-rc').value = s.rcNumber || '';
+      $('set-store-nif').value = s.nif || '';
+      $('set-store-nis').value = s.nis || '';
+      $('set-store-ai').value = s.aiNumber || '';
+    }
+
+    function fillOptions(o) {
+      $('set-paper').value = o['print.receipt.paper'] || 'mm80';
+      $('set-copies').value = o['print.receipt.copies'] || '1';
+      $('set-autoprint').checked = o['print.receipt.autoPrint'] === 'true';
+      $('set-showrcnif').checked = o['receipt.showRcNif'] === 'true';
+      $('set-receipt-footer').value = o['receipt.footer.text'] || '';
+      $('set-clauses').value = o['contract.clauses.text'] || '';
+      $('set-contract-footer').value = o['contract.footer.text'] || '';
+    }
+
+    // ---------------------------------------------------------------- store
+    $('set-store-form').addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      showError('set-store-error', '');
+      try {
+        var saved = await PhonePro.request('/settings/store', {
+          method: 'PUT',
+          body: JSON.stringify({
+            name: $('set-store-name').value,
+            legalName: $('set-store-legal').value,
+            phone: $('set-store-phone').value,
+            address: $('set-store-address').value,
+            city: $('set-store-city').value,
+            stateWilaya: $('set-store-wilaya').value,
+            rcNumber: $('set-store-rc').value,
+            nif: $('set-store-nif').value,
+            nis: $('set-store-nis').value,
+            aiNumber: $('set-store-ai').value
+          })
+        });
+        fillStore(saved);
+        PhonePro.showToast('تم حفظ معلومات المحل بنجاح.', 'success');
+      } catch (e) {
+        showError('set-store-error', errMsg(e, 'تعذر حفظ معلومات المحل. أعد المحاولة.'));
+      }
+    });
+
+    // ---------------------------------------------------------------- print
+    $('set-print-form').addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      showError('set-print-error', '');
+      try {
+        var saved = await PhonePro.request('/settings/options', {
+          method: 'PUT',
+          body: JSON.stringify({
+            'print.receipt.paper': $('set-paper').value,
+            'print.receipt.copies': String($('set-copies').value || '1'),
+            'print.receipt.autoPrint': $('set-autoprint').checked ? 'true' : 'false',
+            'receipt.showRcNif': $('set-showrcnif').checked ? 'true' : 'false',
+            'receipt.footer.text': $('set-receipt-footer').value
+          })
+        });
+        fillOptions(saved);
+        PhonePro.showToast('تم حفظ إعدادات الطباعة والوصل.', 'success');
+      } catch (e) {
+        showError('set-print-error', errMsg(e, 'تعذر حفظ إعدادات الطباعة. أعد المحاولة.'));
+      }
+    });
+
+    $('set-receipt-preview-btn').addEventListener('click', async function () {
+      var note = $('set-receipt-note');
+      note.style.display = 'none';
+      var ticketId = null;
+      try {
+        var page = await PhonePro.request('/repairs?storeId=' + encodeURIComponent(PhonePro.storeId) + '&page=0&size=1&sort=createdAt,desc');
+        var items = (page && page.content) || [];
+        if (items.length) ticketId = items[0].id;
+      } catch (e) { /* handled below as "no ticket" only when the call itself failed */ }
+      if (!ticketId) {
+        note.textContent = 'لا توجد تذاكر صيانة بعد لمعاينة الوصل. أنشئ تذكرة استلام أولاً من صفحة «استلام جهاز جديد».';
+        note.style.display = 'block';
+        return;
+      }
+      openHtmlTab(function () {
+        return fetchHtml('/api/v1/repairs/' + encodeURIComponent(ticketId) + '/receipt', { method: 'GET' });
+      });
+    });
+
+    // ---------------------------------------------------------------- contract
+    $('set-contract-form').addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      showError('set-contract-error', '');
+      try {
+        var saved = await PhonePro.request('/settings/options', {
+          method: 'PUT',
+          body: JSON.stringify({
+            'contract.clauses.text': $('set-clauses').value,
+            'contract.footer.text': $('set-contract-footer').value
+          })
+        });
+        fillOptions(saved);
+        PhonePro.showToast('تم حفظ بنود العقد.', 'success');
+      } catch (e) {
+        showError('set-contract-error', errMsg(e, 'تعذر حفظ بنود العقد. أعد المحاولة.'));
+      }
+    });
+
+    $('set-clauses-restore-btn').addEventListener('click', function () {
+      var def = defaults['contract.clauses.text'];
+      if (!def) { PhonePro.showToast('النص الافتراضي غير متاح حالياً.', 'error'); return; }
+      if (!window.confirm('سيتم استبدال نص البنود الحالي بالنص الافتراضي. متابعة؟')) return;
+      $('set-clauses').value = def;
+      PhonePro.showToast('تمت استعادة النص الافتراضي في الحقل. اضغط «حفظ بنود العقد» للتثبيت.', 'info');
+    });
+
+    $('set-contract-preview-btn').addEventListener('click', function () {
+      var clauses = $('set-clauses').value;
+      var footer = $('set-contract-footer').value;
+      openHtmlTab(function () {
+        return fetchHtml('/api/v1/settings/contract-preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ clausesText: clauses, footerText: footer })
+        });
+      });
+    });
+
+    // ---------------------------------------------------------------- connection
+    async function loadConnection() {
+      try {
+        var info = await PhonePro.request('/settings/connection-info');
+        var lan = info.lanUrls || [];
+        $('set-lan-url').value = lan.length ? lan[0] : '';
+        $('set-tunnel-url').value = info.tunnelUrl || '';
+        if (lan.length && window.QRCode) {
+          var qrBox = $('set-qr');
+          qrBox.innerHTML = '';
+          new QRCode(qrBox, { text: lan[0], width: 160, height: 160 });
+        }
+      } catch (e) { /* the card stays empty; other sections still work */ }
+    }
+
+    // ---------------------------------------------------------------- users
+    function fmtDate(v) {
+      if (!v) return '—';
+      return String(v).replace('T', ' ').slice(0, 16);
+    }
+
+    async function loadUsers() {
+      var body = $('set-users-body');
+      try {
+        var users = await PhonePro.request('/settings/users');
+        if (!users.length) {
+          body.innerHTML = '<tr><td colspan="8">لا يوجد مستخدمون.</td></tr>';
+          return;
+        }
+        body.innerHTML = users.map(function (u) {
+          var type = u.technician ? 'تقني' : 'مالك';
+          var state = u.active ? 'مفعّل' : 'معطّل';
+          var toggleLabel = u.active ? 'تعطيل' : 'تفعيل';
+          return '<tr>' +
+            '<td>' + PhonePro.esc(u.fullName) + '</td>' +
+            '<td>' + PhonePro.esc(u.username) + '</td>' +
+            '<td>' + PhonePro.esc(u.phone || '—') + '</td>' +
+            '<td>' + type + '</td>' +
+            '<td>' + (u.commissionRatePct != null ? u.commissionRatePct : 0) + '</td>' +
+            '<td>' + state + '</td>' +
+            '<td>' + fmtDate(u.lastLogin) + '</td>' +
+            '<td style="white-space: nowrap;">' +
+              '<button type="button" class="btn btn-secondary btn-sm" data-act="toggle" data-id="' + u.id + '" data-active="' + u.active + '">' + toggleLabel + '</button> ' +
+              '<button type="button" class="btn btn-secondary btn-sm" data-act="reset" data-id="' + u.id + '" data-name="' + PhonePro.esc(u.fullName) + '">كلمة المرور</button>' +
+            '</td></tr>';
+        }).join('');
+        body.querySelectorAll('button[data-act]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-id');
+            if (btn.getAttribute('data-act') === 'toggle') {
+              toggleUser(id, btn.getAttribute('data-active') !== 'true');
+            } else {
+              resetTargetId = id;
+              $('set-reset-name').textContent = btn.getAttribute('data-name') || '';
+              $('set-reset-password').value = '';
+              showError('set-reset-error', '');
+              $('set-reset-box').style.display = 'block';
+            }
+          });
+        });
+      } catch (e) {
+        body.innerHTML = '<tr><td colspan="8">تعذر تحميل قائمة المستخدمين. أعد فتح الصفحة للمحاولة من جديد.</td></tr>';
+      }
+    }
+
+    async function toggleUser(id, makeActive) {
+      try {
+        await PhonePro.request('/settings/users/' + encodeURIComponent(id) + '/active', {
+          method: 'PUT',
+          body: JSON.stringify({ active: makeActive })
+        });
+        PhonePro.showToast(makeActive ? 'تم تفعيل المستخدم.' : 'تم تعطيل المستخدم.', 'success');
+        loadUsers();
+      } catch (e) {
+        PhonePro.showToast(errMsg(e, 'تعذر تغيير حالة المستخدم.'), 'error');
+      }
+    }
+
+    $('set-reset-cancel').addEventListener('click', function () {
+      $('set-reset-box').style.display = 'none';
+      resetTargetId = null;
+    });
+
+    $('set-reset-form').addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      if (!resetTargetId) return;
+      showError('set-reset-error', '');
+      try {
+        await PhonePro.request('/settings/users/' + encodeURIComponent(resetTargetId) + '/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({ newPassword: $('set-reset-password').value })
+        });
+        PhonePro.showToast('تم تعيين كلمة المرور الجديدة بنجاح.', 'success');
+        $('set-reset-box').style.display = 'none';
+        resetTargetId = null;
+      } catch (e) {
+        showError('set-reset-error', errMsg(e, 'تعذر تعيين كلمة المرور. أعد المحاولة.'));
+      }
+    });
+
+    $('set-user-form').addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      showError('set-user-error', '');
+      try {
+        await PhonePro.request('/settings/users', {
+          method: 'POST',
+          body: JSON.stringify({
+            fullName: $('set-user-fullname').value,
+            username: $('set-user-username').value,
+            password: $('set-user-password').value,
+            phone: $('set-user-phone').value,
+            email: $('set-user-email').value,
+            technician: $('set-user-technician').checked,
+            commissionRatePct: $('set-user-commission').value || '0'
+          })
+        });
+        PhonePro.showToast('تمت إضافة المستخدم بنجاح.', 'success');
+        ev.target.reset();
+        loadUsers();
+      } catch (e) {
+        showError('set-user-error', errMsg(e, 'تعذر إضافة المستخدم. أعد المحاولة.'));
+      }
+    });
+
+    $('set-retry-btn').addEventListener('click', loadAll);
+
+    loadAll();
+  });
+  </script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#070B14}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhonePro - تسيير رصيد فليكسي</title>
+  <link rel="stylesheet" href="/assets/css/phonepro.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar"></aside>
+
+    <!-- Main Workspace -->
+    <main class="main-wrapper">
+      <header class="topbar">
+        <div class="pp-u-title-md"> تسيير أرصدة الشحن الإلكتروني والعمولات (Flexy Float &amp; Commissions)
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-primary" onclick="openTopupModal()">
+            + تمويل رصيد شريحة
+          </button>
+        </div>
+      </header>
+
+      <div class="page-container">
+        
+        <!-- Operators Balance Cards Grid -->
+        <div class="metrics-grid" id="operators-cards">
+          <!-- Will be rendered dynamically -->
+        </div>
+
+        <!-- Quick Retail Flexy Sale Form -->
+        <div class="metric-card" style="margin-bottom: 1.5rem; background: var(--bg-card);">
+          <div style="font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;">
+            <span>شحن رصيد للزبون (تعبئة فليكسي فورية)</span>
+          </div>
+
+          <form id="flexy-sale-form" onsubmit="executeFlexySale(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="sale-operator">اختر المتعامل *</label>
+                <select class="form-control" id="sale-operator" required onchange="updateOperatorHint()">
+                  <option value="MOBILIS">موبيليس - Mobilis (06)</option>
+                  <option value="DJEZZY">جيزي - Djezzy (07)</option>
+                  <option value="OOREDOO">أوريدو - Ooredoo (05)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="sale-phone">رقم هاتف الزبون *</label>
+                <input type="tel" class="form-control" id="sale-phone" required placeholder="06XXXXXXXX / 07XXXXXXXX / 05XXXXXXXX" style="font-family: var(--font-en); font-weight: 700;">
+              </div>
+
+              <div class="form-group">
+                <label for="sale-amount">مبلغ الشحن (دج) *</label>
+                <input type="number" class="form-control" id="sale-amount" required min="100" step="50" placeholder="مثال: 500 أو 1000" style="font-size: 1.1rem; font-weight: 800;" oninput="previewCommission()">
+              </div>
+
+              <div class="form-group" style="justify-content: flex-end;">
+                <button type="submit" class="btn btn-primary" style="padding: 0.65rem 1.5rem; font-weight: 800;"> شحن فوري وتأكيد الخصم
+                </button>
+              </div>
+            </div>
+
+            <div style="font-size: 0.85rem; color: #34d399; margin-top: 5px;" id="commission-preview">
+              العمولة المحققة من هذه العملية: 0.00 دج
+            </div>
+          </form>
+        </div>
+
+        <!-- Flexy Transactions Log -->
+        <div class="data-table-card">
+          <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;">
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff;">سجل حركات وعمليات الشحن والعمولات</h3>
+            <button class="btn btn-sm btn-secondary" onclick="loadTransactions()">تحديث السجل</button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="pro-table">
+              <thead>
+                <tr>
+                  <th>تاريخ وتوقيت العملية</th>
+                  <th>المتعامل</th>
+                  <th>نوع الحركة</th>
+                  <th>رقم هاتف الزبون</th>
+                  <th>مبلغ العملية</th>
+                  <th>الرصيد بعد الحركة</th>
+                  <th>العمولة المحققة</th>
+                </tr>
+              </thead>
+              <tbody id="flexy-trans-rows">
+                <tr><td colspan="7" class="pp-u-empty-note">جاري تحميل الحركات...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Float Topup Modal -->
+  <div class="modal-overlay" id="topup-modal">
+    <div class="modal-box" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3>تمويل رصيد شريحة فليكسي</h3>
+        <button class="btn-icon" onclick="closeTopupModal()">&times;</button>
+      </div>
+
+      <form onsubmit="submitFloatTopup(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="topup-operator">المتعامل المراد تمويله:</label>
+            <select class="form-control" id="topup-operator" required>
+              <option value="MOBILIS">موبيليس - Mobilis</option>
+              <option value="DJEZZY">جيزي - Djezzy</option>
+              <option value="OOREDOO">أوريدو - Ooredoo</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="topup-amount">مبلغ التمويل المشترى من الموزع (دج):</label>
+            <input type="number" class="form-control" id="topup-amount" required min="1000" step="500" placeholder="مثال: 50000 أو 100000" style="font-size: 1.2rem; font-weight: 800;">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeTopupModal()">إلغاء</button>
+          <button type="submit" class="btn btn-primary">تأكيد إضافة الرصيد</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/assets/js/phonepro-api.js"></script>
+    <script src="/assets/js/phonepro-spa.js"></script>
+  <script>
+    let operators = [];
+
+    async function loadOperators() {
+      try {
+        operators = await PhonePro.flexy.getOperators();
+        const grid = document.getElementById('operators-cards');
+        grid.innerHTML = '';
+
+        const opColors = {
+          MOBILIS: { bg: 'rgba(5, 150, 105, 0.15)', text: '#10b981', border: '#059669', badge: 'موبيليس' },
+          DJEZZY: { bg: 'rgba(225, 29, 72, 0.15)', text: '#f43f5e', border: '#e11d48', badge: 'جيزي' },
+          OOREDOO: { bg: 'rgba(217, 119, 6, 0.15)', text: '#f59e0b', border: '#d97706', badge: 'أوريدو' }
+        };
+
+        operators.forEach(op => {
+          const style = opColors[op.operatorCode] || opColors.MOBILIS;
+          const card = document.createElement('div');
+          card.className = 'metric-card';
+          card.style.border = `1px solid ${style.border}`;
+
+          card.innerHTML = `
+            <div class="card-top">
+              <span class="title" style="color: ${style.text}; font-size: 1rem; font-weight: 800;">${op.name}</span>
+              <div class="icon-box" style="background: ${style.bg}; color: ${style.text}; font-weight: 800;">SIM</div>
+            </div>
+            <div class="value" style="color: #fff; font-family: var(--font-en); font-size: 1.8rem;">${op.currentBalance} دج</div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary); margin-top: 5px;">
+              <span>نسبة العمولة: <b>${op.commissionPct}%</b></span>
+              <span>رقم الشريحة: ${op.simPhoneNumber || 'N/A'}</span>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      } catch (err) {
+        console.error('Error loading operators:', err);
+      }
+    }
+
+    async function loadTransactions() {
+      try {
+        const page = await PhonePro.flexy.getTransactions();
+        const tbody = document.getElementById('flexy-trans-rows');
+        tbody.innerHTML = '';
+
+        if (!page.content || page.content.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="pp-u-empty-note">لا توجد حركات مسجلة حتى الآن</td></tr>';
+          return;
+        }
+
+        page.content.forEach(t => {
+          const tr = document.createElement('tr');
+          const dateStr = new Date(t.createdAt).toLocaleString('ar-DZ', { dateStyle: 'short', timeStyle: 'short' });
+          const isSale = t.transactionType === 'SALE';
+
+          tr.innerHTML = `
+            <td style="font-family: var(--font-en); font-weight: 600;">${dateStr}</td>
+            <td style="font-weight: 700;">${t.operator ? t.operator.name : ''}</td>
+            <td>
+              <span class="${isSale ? 'security-badge' : 'zero-knowledge-badge'}">
+                ${isSale ? 'بيع وتعبئة للزبون' : 'تمويل رصيد'}
+              </span>
+            </td>
+            <td class="pp-u-num700">${t.customerPhone || '--'}</td>
+            <td style="font-weight: 800; color: #fff;">${t.amount} دج</td>
+            <td style="font-family: var(--font-en); color: var(--text-secondary);">${t.balanceAfter} دج</td>
+            <td style="font-weight: 800; color: #34d399;">+${t.commissionEarned || 0} دج</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        console.error('Transactions load error:', err);
+      }
+    }
+
+    function previewCommission() {
+      const opCode = document.getElementById('sale-operator').value;
+      const amount = parseFloat(document.getElementById('sale-amount').value) || 0;
+      const op = operators.find(o => o.operatorCode === opCode);
+      const pct = op ? op.commissionPct : 1.5;
+      const com = (amount * pct / 100).toFixed(2);
+      document.getElementById('commission-preview').innerText = `العمولة المحققة من هذه العملية: +${com} دج (${pct}%)`;
+    }
+
+    function updateOperatorHint() {
+      previewCommission();
+    }
+
+    async function executeFlexySale(e) {
+      e.preventDefault();
+      const opCode = document.getElementById('sale-operator').value;
+      const phone = document.getElementById('sale-phone').value.trim();
+      const amount = parseFloat(document.getElementById('sale-amount').value);
+
+      try {
+        const trans = await PhonePro.flexy.sell(opCode, phone, amount);
+        PhonePro.showToast(`تم شحن ${amount} دج للرقم ${phone} بنجاح! الرصيد المتبقي: ${trans.balanceAfter} دج`, 'success');
+        document.getElementById('sale-phone').value = '';
+        document.getElementById('sale-amount').value = '';
+        loadOperators();
+        loadTransactions();
+      } catch (err) {
+        PhonePro.showToast('فشل عملية الشحن: ' + err.message, 'error');
+      }
+    }
+
+    function openTopupModal() {
+      document.getElementById('topup-modal').classList.add('active');
+    }
+
+    function closeTopupModal() {
+      document.getElementById('topup-modal').classList.remove('active');
+    }
+
+    async function submitFloatTopup(e) {
+      e.preventDefault();
+      const opCode = document.getElementById('topup-operator').value;
+      const amount = parseFloat(document.getElementById('topup-amount').value);
+
+      try {
+        await PhonePro.flexy.topup(opCode, amount);
+        PhonePro.showToast(`تم تمويل رصيد ${opCode} بمبلغ ${amount} دج بنجاح!`, 'success');
+        closeTopupModal();
+        loadOperators();
+        loadTransactions();
+      } catch (err) {
+        PhonePro.showToast('تعذر تمويل الرصيد: ' + err.message, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadOperators();
+      loadTransactions();
+    });
+  </script>
+</body>
+</html>
+

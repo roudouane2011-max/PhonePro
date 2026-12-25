@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhonePro — تسجيل الدخول</title>
+  <link rel="stylesheet" href="/assets/css/elgolea-tokens.css">
+  <style>
+    @font-face { font-family: 'Almarai'; src: url('/assets/fonts/Almarai-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Almarai'; src: url('/assets/fonts/Almarai-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'Almarai'; src: url('/assets/fonts/Almarai-ExtraBold.ttf') format('truetype'); font-weight: 800; font-display: swap; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+      font-family: 'Almarai', Tahoma, sans-serif; color: #f1f5f9;
+      background: radial-gradient(circle at 20% 20%, rgba(201,168,76,0.12), transparent 45%),
+                  radial-gradient(circle at 80% 80%, rgba(37,99,235,0.14), transparent 45%), #070b14;
+    }
+    .auth-card {
+      width: 100%; max-width: 430px; background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 18px; padding: 28px 26px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+    .brand { text-align: center; margin-bottom: 18px; }
+    .brand h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.5px; color: #fff; }
+    .brand p { font-size: 0.85rem; color: #94a3b8; margin-top: 4px; }
+    .lic-badge {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px;
+      border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.3);
+    }
+    .lic-badge.warn { background: rgba(245,158,11,0.14); color: #fbbf24; border-color: rgba(245,158,11,0.35); }
+    .lic-badge.muted { background: rgba(148,163,184,0.12); color: #cbd5e1; border-color: rgba(148,163,184,0.25); }
+    .tabs { display: flex; gap: 6px; background: rgba(2,6,23,0.6); padding: 5px; border-radius: 12px; margin-bottom: 18px; }
+    .tab-btn {
+      flex: 1; padding: 9px 6px; border: 0; border-radius: 9px; background: transparent; color: #94a3b8;
+      font-family: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .tab-btn.active { background: linear-gradient(135deg, #c9a84c, #b08d32); color: #070b14; }
+    .alert { display: none; padding: 10px 12px; border-radius: 10px; font-size: 0.84rem; font-weight: 700; margin-bottom: 14px; }
+    .alert.err { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.35); color: #fca5a5; }
+    .alert.ok { display: block; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.35); color: #6ee7b7; }
+    .fg { margin-bottom: 13px; }
+    .fg label { display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 6px; }
+    .fg input, .fg select {
+      width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(2,6,23,0.65); color: #fff; font-family: inherit; font-size: 0.92rem; outline: none;
+    }
+    .fg input:focus, .fg select:focus { border-color: #c9a84c; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .opts { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 16px; font-size: 0.82rem; color: #94a3b8; }
+    .opts a { color: #e8c76a; text-decoration: none; font-weight: 700; }
+    .btn-main {
+      width: 100%; padding: 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 0.96rem;
+      font-weight: 800; cursor: pointer; background: linear-gradient(135deg, #c9a84c, #b08d32); color: #070b14;
+      transition: transform 0.08s ease;
+    }
+    .btn-main:active { transform: scale(0.98); }
+    .btn-main:disabled { opacity: 0.6; cursor: not-allowed; }
+    .link-back { display: block; text-align: center; margin-top: 12px; font-size: 0.83rem; color: #94a3b8; cursor: pointer; background: none; border: 0; width: 100%; font-family: inherit; }
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.82); backdrop-filter: blur(6px);
+      align-items: center; justify-content: center; z-index: 99; padding: 16px;
+    }
+    .modal-box {
+      width: 100%; max-width: 380px; background: #0f172a; border: 1px solid rgba(201,168,76,0.35);
+      border-radius: 16px; padding: 24px; text-align: center;
+    }
+    .code-input { text-align: center; letter-spacing: 8px; font-size: 1.5rem; font-weight: 800; direction: ltr; margin: 16px 0; }
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <div class="brand">
+      <h1>PhonePro</h1>
+      <p>إدارة محلات الهواتف وورشة الصيانة</p>
+      <div id="licBadge" class="lic-badge muted" style="display:none;"></div>
+    </div>
+
+    <div class="tabs" id="authTabs">
+      <button type="button" class="tab-btn active" data-tab="login" onclick="switchTab('login')">دخول</button>
+      <button type="button" class="tab-btn" id="tabRegister" data-tab="register" onclick="switchTab('register')">حساب جديد</button>
+      <button type="button" class="tab-btn" data-tab="activateKey" onclick="switchTab('activateKey')">مفتاح تفعيل</button>
+    </div>
+
+    <div id="alertBox" class="alert"></div>
+
+    <!-- 1. LOGIN -->
+    <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+      <div class="fg">
+        <label for="loginUsername">البريد الإلكتروني، الهاتف، أو اسم المستخدم</label>
+        <input type="text" id="loginUsername" placeholder="example@gmail.com أو admin" required autofocus>
+      </div>
+      <div class="fg">
+        <label for="loginPassword">كلمة المرور</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" required>
+      </div>
+      <div class="opts">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="loginRemember" checked> تذكّرني
+        </label>
+        <a href="javascript:void(0)" onclick="switchTab('forgot')">نسيت كلمة المرور؟</a>
+      </div>
+      <button type="submit" class="btn-main" id="btnLogin">تسجيل الدخول</button>
+    </form>
+
+    <!-- 2. REGISTER NEW STORE (7-DAY TRIAL) -->
+    <form id="registerForm" style="display:none;" onsubmit="handleRegisterSubmit(event)">
+      <div class="row2">
+        <div class="fg"><label>اسم المحل *</label><input type="text" id="regStoreName" required placeholder="مثال: موبايل تيك"></div>
+        <div class="fg"><label>اسم المالك *</label><input type="text" id="regOwnerName" required placeholder="الاسم الكامل"></div>
+      </div>
+      <div class="row2">
+        <div class="fg"><label>رقم الهاتف *</label><input type="tel" id="regPhone" required placeholder="06XXXXXXXX" dir="ltr"></div>
+        <div class="fg"><label>الولاية *</label><input type="text" id="regWilaya" required value="El Meniaa"></div>
+      </div>
+      <div class="fg"><label>البريد الإلكتروني *</label><input type="email" id="regEmail" required placeholder="name@gmail.com" dir="ltr"></div>
+      <input type="hidden" id="regAddress" value="الجزائر">
+      <div class="row2">
+        <div class="fg"><label>كلمة المرور *</label><input type="password" id="regPassword" required minlength="4" placeholder="••••"></div>
+        <div class="fg"><label>تأكيد الكلمة *</label><input type="password" id="regConfirmPassword" required minlength="4" placeholder="••••"></div>
+      </div>
+      <button type="submit" class="btn-main" id="btnRegister">بدء تجربة 7 أيام مجاناً</button>
+    </form>
+
+    <!-- 3. ACTIVATE KEY -->
+    <form id="activateKeyForm" style="display:none;" onsubmit="handleActivateKeySubmit(event)">
+      <div class="fg">
+        <label for="licenseKeyInput">مفتاح الترخيص</label>
+        <input type="text" id="licenseKeyInput" required placeholder="PP-PRO-XXXX-XXXX" dir="ltr" style="text-align:center;font-weight:700;">
+      </div>
+      <button type="submit" class="btn-main" id="btnActivateKey">تفعيل الترخيص</button>
+    </form>
+
+    <!-- 4. FORGOT PASSWORD -->
+    <form id="forgotForm" style="display:none;" onsubmit="handleForgotSubmit(event)">
+      <div class="fg"><label>البريد الإلكتروني المسجل</label><input type="email" id="forgotEmail" required placeholder="name@gmail.com" dir="ltr"></div>
+      <div id="forgotStep2" style="display:none;">
+        <div class="fg"><label>رمز التحقق (6 أرقام)</label><input type="text" id="forgotCode" maxlength="6" placeholder="123456" dir="ltr"></div>
+        <div class="fg"><label>كلمة المرور الجديدة (8 أحرف+)</label><input type="password" id="forgotNewPassword" minlength="8" placeholder="••••••••"></div>
+      </div>
+      <button type="submit" class="btn-main" id="btnForgot">إرسال رمز الاستعادة</button>
+      <button type="button" class="link-back" onclick="switchTab('login')">العودة لتسجيل الدخول</button>
+    </form>
+  </div>
+
+  <!-- EMAIL CONFIRMATION MODAL -->
+  <div class="modal-bg" id="verifyOverlay">
+    <div class="modal-box">
+      <h3 style="margin-bottom:8px;">تأكيد البريد الإلكتروني</h3>
+      <p style="font-size:0.85rem;color:#94a3b8;">أدخل الرمز المرسل إلى <strong id="targetEmailText" style="color:#e8c76a;"></strong> (تحقق من Spam أيضاً)</p>
+      <div class="fg"><input type="text" id="verifyCodeInput" class="code-input" maxlength="6" placeholder="000000"></div>
+      <button type="button" class="btn-main" id="btnConfirmCode" onclick="handleConfirmCode()">تأكيد وبدء الاستخدام</button>
+      <button type="button" class="link-back" onclick="handleResendCode()">إعادة إرسال الرمز</button>
+    </div>
+  </div>
+
+  <script>
+    let currentEmail = '', forgotSent = false;
+
+    function switchTab(tab) {
+      ['loginForm','registerForm','activateKeyForm','forgotForm'].forEach(id => {
+        document.getElementById(id).style.display = 'none';
+      });
+      const map = { login: 'loginForm', register: 'registerForm', activateKey: 'activateKeyForm', forgot: 'forgotForm' };
+      document.getElementById(map[tab] || 'loginForm').style.display = 'block';
+      document.getElementById('authTabs').style.display = tab === 'forgot' ? 'none' : 'flex';
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (tab === 'forgot') { forgotSent = false; document.getElementById('forgotStep2').style.display = 'none'; document.getElementById('btnForgot').textContent = 'إرسال رمز الاستعادة'; }
+      hideAlert();
+    }
+
+    function showAlert(msg, isErr = true) {
+      const el = document.getElementById('alertBox');
+      el.textContent = msg;
+      el.className = 'alert ' + (isErr ? 'err' : 'ok');
+    }
+    function hideAlert() { document.getElementById('alertBox').className = 'alert'; }
+
+    function savePhoneProSession(data, remember = true) {
+      if (!data) return;
+      const store = remember ? localStorage : sessionStorage;
+      const other = remember ? sessionStorage : localStorage;
+      ['phonepro_token','phonepro_refresh','phonepro_store_id','phonepro_store_name','phonepro_user_id','phonepro_user'].forEach(k => other.removeItem(k));
+      store.setItem('phonepro_token', data.token || '');
+      if (data.refreshToken) store.setItem('phonepro_refresh', data.refreshToken);
+      if (data.storeId) store.setItem('phonepro_store_id', data.storeId);
+      if (data.storeName) store.setItem('phonepro_store_name', data.storeName);
+      if (data.userId) store.setItem('phonepro_user_id', data.userId);
+      if (data.username) { store.setItem('phonepro_user', data.username); localStorage.setItem('phonepro_login_user', data.username); }
+    }
+
+    (function () {
+      const u = localStorage.getItem('phonepro_login_user');
+      if (u) document.getElementById('loginUsername').value = u;
+      if (localStorage.getItem('phonepro_remember') === '0') document.getElementById('loginRemember').checked = false;
+      const v = new URLSearchParams(window.location.search).get('view');
+      if (v === 'register' || v === 'activateKey') switchTab(v);
+    })();
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault(); hideAlert();
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const btn = document.getElementById('btnLogin');
+      btn.disabled = true; btn.textContent = 'جارِ الدخول...';
+      try {
+        const res = await fetch('/api/v1/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'فشل تسجيل الدخول.');
+        const remember = document.getElementById('loginRemember').checked;
+        localStorage.setItem('phonepro_remember', remember ? '1' : '0');
+        savePhoneProSession(data, remember);
+        window.location.href = data.redirectUrl || '/index.html';
+      } catch (err) { showAlert(err.message); }
+      finally { btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
+    }
+
+    async function handleRegisterSubmit(e) {
+      e.preventDefault(); hideAlert();
+      const password = document.getElementById('regPassword').value;
+      if (password !== document.getElementById('regConfirmPassword').value) return showAlert('كلمة المرور وتأكيدها غير متطابقين.');
+      const btn = document.getElementById('btnRegister');
+      btn.disabled = true; btn.textContent = 'جارِ التسجيل...';
+      const email = document.getElementById('regEmail').value.trim();
+      try {
+        const res = await fetch('/api/v1/auth/register-trial', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            storeName: document.getElementById('regStoreName').value.trim(),
+            ownerName: document.getElementById('regOwnerName').value.trim(),
+            phone: document.getElementById('regPhone').value.trim(),
+            email, wilaya: document.getElementById('regWilaya').value.trim(),
+            address: document.getElementById('regAddress').value, password
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'فشل تسجيل البيانات.');
+        if (data.token) {
+          savePhoneProSession(data, true);
+          window.location.href = data.redirectUrl || '/index.html';
+          return;
+        }
+        currentEmail = email;
+        document.getElementById('targetEmailText').textContent = email;
+        document.getElementById('verifyOverlay').style.display = 'flex';
+        document.getElementById('verifyCodeInput').focus();
+      } catch (err) { showAlert(err.message); }
+      finally { btn.disabled = false; btn.textContent = 'بدء تجربة 7 أيام مجاناً'; }
+    }
+
+    async function handleConfirmCode() {
+      const code = document.getElementById('verifyCodeInput').value.trim();
+      if (code.length < 4) return;
+      const btn = document.getElementById('btnConfirmCode');
+      btn.disabled = true; btn.textContent = 'جارِ التأكيد...';
+      try {
+        const res = await fetch('/api/v1/auth/confirm-code', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: currentEmail, code })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'الرمز غير صحيح.');
+        savePhoneProSession(data, true);
+        window.location.href = data.redirectUrl || '/index.html';
+      } catch (err) {
+        document.getElementById('verifyOverlay').style.display = 'none';
+        showAlert(err.message);
+      } finally { btn.disabled = false; btn.textContent = 'تأكيد وبدء الاستخدام'; }
+    }
+
+    async function handleResendCode() {
+      if (!currentEmail) return;
+      await fetch('/api/v1/auth/resend-code?email=' + encodeURIComponent(currentEmail), { method: 'POST' });
+      showAlert('تمت إعادة إرسال الرمز إلى بريدك.', false);
+    }
+
+    async function handleActivateKeySubmit(e) {
+      e.preventDefault(); hideAlert();
+      const btn = document.getElementById('btnActivateKey');
+      btn.disabled = true; btn.textContent = 'جارِ التفعيل...';
+      try {
+        const res = await fetch('/api/v1/auth/activate-key', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ licenseKey: document.getElementById('licenseKeyInput').value.trim() })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'فشل تفعيل المفتاح.');
+        showAlert(data.message, false);
+        setTimeout(() => { window.location.href = '/index.html'; }, 1200);
+      } catch (err) { showAlert(err.message); }
+      finally { btn.disabled = false; btn.textContent = 'تفعيل الترخيص'; }
+    }
+
+    async function handleForgotSubmit(e) {
+      e.preventDefault(); hideAlert();
+      const email = document.getElementById('forgotEmail').value.trim();
+      const btn = document.getElementById('btnForgot');
+      btn.disabled = true;
+      try {
+        if (!forgotSent) {
+          const res = await fetch('/api/v1/auth/forgot-password', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message || 'تعذر الإرسال.');
+          forgotSent = true;
+          document.getElementById('forgotStep2').style.display = 'block';
+          btn.textContent = 'تعيين كلمة المرور الجديدة';
+          showAlert(data.message, false);
+        } else {
+          const code = document.getElementById('forgotCode').value.trim();
+          const newPassword = document.getElementById('forgotNewPassword').value;
+          const res = await fetch('/api/v1/auth/reset-password', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, code, newPassword })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.message || 'فشل تغيير كلمة المرور.');
+          switchTab('login');
+          document.getElementById('loginUsername').value = email;
+          showAlert(data.message, false);
+        }
+      } catch (err) { showAlert(err.message); }
+      finally { btn.disabled = false; }
+    }
+
+    (async function initStatus() {
+      try {
+        let res = await fetch('/api/v1/auth/status');
+        if (!res.ok) return;
+        let lic = await res.json();
+        if (!lic.registered || lic.expired) {
+          try {
+            const sRes = await fetch('/api/v1/auth/sync-license', { method: 'POST' });
+            if (sRes.ok) lic = await sRes.json();
+          } catch (_) {}
+        }
+        const badge = document.getElementById('licBadge');
+        badge.style.display = 'inline-flex';
+        if (lic.registered && !lic.expired) {
+          document.getElementById('tabRegister').style.display = 'none';
+          badge.className = 'lic-badge';
+          badge.textContent = lic.plan === 'PRO_LIFETIME' ? 'ترخيص دائم مفعّل' :
+            (lic.trialActive ? ('تجريبي نشط — متبقّي ' + (lic.daysRemaining ?? '') + ' يوم') : 'ترخيص مفعّل');
+        } else if (lic.registered && lic.expired) {
+          badge.className = 'lic-badge warn';
+          badge.textContent = 'انتهى الترخيص — أدخل مفتاحاً جديداً';
+          if (!new URLSearchParams(window.location.search).get('view')) switchTab('activateKey');
+        } else {
+          badge.className = 'lic-badge muted';
+          badge.textContent = 'جهاز جديد — ابدأ تجربة 7 أيام أو فعّل بمفتاح';
+          if (!new URLSearchParams(window.location.search).get('view') && !localStorage.getItem('phonepro_login_user')) {
+            switchTab('register');
+          }
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <script src="/assets/css/elgolea-auth.js"></script>
+</body>
+</html>

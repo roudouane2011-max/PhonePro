@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#070B14}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhonePro - لوحة التحكم الرئيسية</title>
+  <link rel="stylesheet" href="/assets/css/phonepro.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar"></aside>
+
+    <!-- Main Workspace -->
+    <main class="main-wrapper">
+      <header class="topbar">
+        <div style="font-weight: 800; font-size: 1.2rem; color: #fff;">
+          مرحباً بك في PhonePro ERP &amp; Repair Workshop
+        </div>
+        <div class="topbar-actions">
+          <span class="security-badge">نظام مشفر ومؤمن بالكامل</span>
+        </div>
+      </header>
+
+      <div class="page-container">
+        
+        <!-- Welcome Hero Banner -->
+        <div class="metric-card" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.4);">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+            <div>
+              <h2 style="font-size: 1.6rem; font-weight: 800; color: #fff;">نظام إدارة وتسيير محلات ومخابر صيانة الهواتف النقالة</h2>
+              <p style="font-size: 0.92rem; color: var(--text-secondary); margin-top: 6px; max-width: 650px;">
+                الورشة المتقدمة (لوحة الصيانة + تشفير الرموز وتطهيرها التلقائي) • سجل شراء المستعمل مع فحص IMEI الفوري • تسيير أرصدة فليكسي والعمولات • نقطة بيع POS متكاملة.
+              </p>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <a href="/intake.html" class="btn btn-secondary" style="padding: 10px 18px;">
+                + استلام جهاز صيانة
+              </a>
+              <a href="/pos.html" class="btn btn-primary" style="padding: 10px 18px;"> فتح نقطة البيع POS
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Access Launchpad Grid -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+          
+          <a href="/repairs.html" class="pp-u-nodecor">
+            <div class="metric-card" style="border-right: 4px solid #8b5cf6;">
+              <div class="pp-u-title-lg">ورشة الصيانة</div>
+              <div class="pp-u-subnote">متابعة مراحل الإصلاح، قطع الغيار، والتسليم الآمن</div>
+            </div>
+          </a>
+
+          <a href="/police-register.html" class="pp-u-nodecor">
+            <div class="metric-card" style="border-right: 4px solid #C9A84C;">
+              <div class="pp-u-title-lg">سجل شراء المستعمل</div>
+              <div class="pp-u-subnote">شراء الهواتف المستعملة، تدقيق IMEI، وتشفير الهويات</div>
+            </div>
+          </a>
+
+          <a href="/pos.html" class="pp-u-nodecor">
+            <div class="metric-card" style="border-right: 4px solid #10b981;">
+              <div class="pp-u-title-lg">نقطة البيع</div>
+              <div class="pp-u-subnote">بيع الهواتف، الأكسسوارات، والقطع بالباركود والوصل الحراري</div>
+            </div>
+          </a>
+
+          <a href="/flexy.html" class="pp-u-nodecor">
+            <div class="metric-card" style="border-right: 4px solid #f59e0b;">
+              <div class="pp-u-title-lg">رصيد فليكسي والعمولات</div>
+              <div class="pp-u-subnote">موبيليس، جيزي، أوريدو مع تتبع هامش الربح والعمولة</div>
+            </div>
+          </a>
+
+        </div>
+
+        <!-- Remote update channel (owner-only API; the card hides itself on 403) -->
+        <div class="metric-card" id="upd-card" style="margin-bottom: 1.5rem;">
+          <div class="pp-u-title-lg">التحديثات</div>
+          <div class="pp-u-subnote" style="margin-top: 6px;">
+            الإصدار الحالي: <span id="upd-current">…</span>
+          </div>
+          <p id="upd-last" class="pp-u-subnote" style="display: none; margin-top: 6px;"></p>
+          <p id="upd-status" style="margin-top: 10px; font-weight: 700;"></p>
+          <p id="upd-notes" class="pp-u-subnote" style="white-space: pre-line;"></p>
+          <p id="upd-error" style="display: none; margin-top: 10px; color: var(--danger); font-weight: 700;"></p>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;">
+            <button type="button" id="upd-check-btn" class="btn btn-secondary">فحص التحديثات</button>
+            <button type="button" id="upd-apply-btn" class="btn btn-primary" style="display: none;">تثبيت وإعادة تشغيل</button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="/assets/js/phonepro-api.js"></script>
+    <script src="/assets/js/phonepro-spa.js"></script>
+  <script>
+  (function () {
+    var card = document.getElementById('upd-card');
+    if (!card) return;
+    var currentEl = document.getElementById('upd-current');
+    var lastEl = document.getElementById('upd-last');
+    var statusEl = document.getElementById('upd-status');
+    var notesEl = document.getElementById('upd-notes');
+    var errorEl = document.getElementById('upd-error');
+    var checkBtn = document.getElementById('upd-check-btn');
+    var applyBtn = document.getElementById('upd-apply-btn');
+    var latestVersion = null;
+
+    function showError(msg) { errorEl.textContent = msg; errorEl.style.display = 'block'; }
+    function hideError() { errorEl.style.display = 'none'; errorEl.textContent = ''; }
+    function setStatus(t) { statusEl.textContent = t || ''; }
+    function reasonText(reason) {
+      switch (reason) {
+        case 'DC_UNREACHABLE': return 'تعذر الاتصال بخادم التحديثات. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.';
+        case 'NO_RELEASE': return 'لا توجد إصدارات منشورة على خادم التحديثات بعد.';
+        case 'NOT_CONFIGURED': return 'قناة التحديث غير مهيأة في هذا التثبيت.';
+        case 'UNAUTHORIZED': return 'رفض خادم التحديثات الطلب. أعد المحاولة لاحقاً.';
+        default: return 'تعذر إتمام فحص التحديثات. أعد المحاولة.';
+      }
+    }
+
+    async function loadVersion() {
+      try {
+        var v = await PhonePro.request('/system/version');
+        currentEl.textContent = v.version || '';
+        var st = await PhonePro.request('/system/update-status');
+        if (st && st.lastResult) {
+          if (st.lastResult.status === 'APPLIED') {
+            lastEl.textContent = 'آخر تحديث: تم تثبيت الإصدار ' + (st.lastResult.version || '') + ' بنجاح.';
+          } else {
+            lastEl.textContent = 'آخر محاولة تحديث (الإصدار ' + (st.lastResult.version || '') + ') لم تكتمل وتم الرجوع إلى النسخة السابقة.';
+          }
+          lastEl.style.display = 'block';
+        }
+      } catch (e) {
+        if (e && e.status === 403) { card.style.display = 'none'; }
+      }
+    }
+
+    checkBtn.addEventListener('click', async function () {
+      hideError();
+      applyBtn.style.display = 'none';
+      notesEl.textContent = '';
+      checkBtn.disabled = true;
+      setStatus('جارٍ فحص التحديثات…');
+      try {
+        var r = await PhonePro.request('/system/update-check');
+        if (r.updateAvailable) {
+          latestVersion = r.latestVersion;
+          setStatus('يتوفر إصدار جديد: ' + r.latestVersion);
+          notesEl.textContent = r.notes || '';
+          applyBtn.style.display = 'inline-block';
+        } else if (r.reason) {
+          setStatus('');
+          showError(reasonText(r.reason));
+        } else {
+          setStatus('أنت على أحدث نسخة (' + (r.currentVersion || '') + ').');
+        }
+      } catch (e) {
+        setStatus('');
+        showError('فشل فحص التحديثات. أعد المحاولة.');
+      } finally {
+        checkBtn.disabled = false;
+      }
+    });
+
+    applyBtn.addEventListener('click', async function () {
+      if (!latestVersion) return;
+      if (!window.confirm('سيتم تنزيل الإصدار ' + latestVersion + ' وتثبيته ثم إعادة تشغيل التطبيق. متابعة؟')) return;
+      hideError();
+      applyBtn.disabled = true;
+      checkBtn.disabled = true;
+      setStatus('جارٍ التنزيل والتحقق من سلامة الملف…');
+      try {
+        await PhonePro.request('/system/update-apply', { method: 'POST' });
+      } catch (e) {
+        setStatus('');
+        showError('فشل تجهيز التحديث. لم يتغير شيء في التطبيق — أعد المحاولة.');
+        applyBtn.disabled = false;
+        checkBtn.disabled = false;
+        return;
+      }
+      setStatus('تم تجهيز التحديث والتحقق منه. سيعاد تشغيل التطبيق الآن…');
+      pollHealth();
+    });
+
+    function pollHealth() {
+      var tries = 0;
+      var iv = setInterval(async function () {
+        tries++;
+        try {
+          var r = await fetch('/actuator/health', { cache: 'no-store' });
+          if (r.ok) {
+            clearInterval(iv);
+            window.location.reload();
+            return;
+          }
+        } catch (e) { /* server is restarting */ }
+        if (tries >= 70) {
+          clearInterval(iv);
+          showError('طال انتظار إعادة التشغيل. حدّث الصفحة يدوياً بعد لحظات.');
+        }
+      }, 3000);
+    }
+
+    loadVersion();
+  })();
+  </script>
+</body>
+</html>
+

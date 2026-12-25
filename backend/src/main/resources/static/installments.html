@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#070B14}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhonePro - البيع بالتقسيط</title>
+  <link rel="stylesheet" href="/assets/css/phonepro.css">
+  <style>
+    .vip-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 800;
+      background: linear-gradient(135deg, #C9A84C, #E8C76A); color: #0F1A3D;
+    }
+    .status-pill {
+      padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+    }
+    .status-active { background: rgba(59,130,246,0.18); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35); }
+    .status-completed { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+    .status-pending { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+    #vip-print-area { display: none; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #vip-print-area, #vip-print-area * { visibility: visible !important; }
+      #vip-print-area {
+        display: block !important; position: fixed; inset: 0 auto auto 0;
+        width: 80mm; padding: 8px; background: #fff; color: #0f172a;
+        font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 12px; direction: rtl;
+      }
+      @page { size: 80mm auto; margin: 2mm; }
+    }
+    .receipt-paper {
+      width: 80mm; margin: 0 auto; background: #fff; color: #0f172a;
+      padding: 12px; border-radius: 8px; font-size: 12px; direction: rtl;
+    }
+    .receipt-paper .center { text-align: center; }
+    .receipt-paper .row { display: flex; justify-content: space-between; margin: 3px 0; }
+    .receipt-paper hr { border: 0; border-top: 1px dashed #94a3b8; margin: 6px 0; }
+    .receipt-paper .qr-wrap { display: flex; flex-direction: column; align-items: center; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar"></aside>
+    <main class="main-wrapper">
+      <header class="topbar">
+        <div style="font-weight:800; font-size:1.2rem; color:#fff;">إدارة البيع بالتقسيط</div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <select class="form-control" id="filter-status" style="width:170px;" onchange="loadContracts()">
+            <option value="ALL">جميع العقود</option>
+            <option value="ACTIVE">قيد التقسيط</option>
+            <option value="COMPLETED">مكتملة الدفع</option>
+          </select>
+          <a href="/pos.html" class="btn btn-primary" style="text-decoration:none;">+ بيع بالتقسيط (POS)</a>
+        </div>
+      </header>
+
+      <div class="page-container">
+        <div class="card">
+          <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>عقود التقسيط المرتبطة بالمخزون</h3>
+            <span id="contracts-count" style="color:var(--text-muted); font-size:0.85rem;">0 عقد</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table" style="width:100%;">
+              <thead>
+                <tr>
+                  <th>رقم العقد</th>
+                  <th>الزبون</th>
+                  <th>VIP</th>
+                  <th>الإجمالي</th>
+                  <th>المدفوع</th>
+                  <th>المتبقي</th>
+                  <th>الأقساط</th>
+                  <th>الحالة</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="contracts-tbody">
+                <tr><td colspan="9" style="text-align:center; padding:24px;">جاري التحميل...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Contract Details & Payment Modal -->
+  <div class="modal-overlay" id="contract-modal">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="modal-header">
+        <h3 id="modal-contract-title">تفاصيل عقد التقسيط</h3>
+        <button class="btn-icon" onclick="closeContractModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-contract-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeContractModal()">إغلاق</button>
+        <button class="btn btn-primary" onclick="printCurrentVipReceipt()">طباعة وصل VIP (80mm + QR)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIP Receipt Preview Modal -->
+  <div class="modal-overlay" id="vip-receipt-modal">
+    <div class="modal-box" style="max-width:380px;">
+      <div class="modal-header">
+        <h3>معاينة وصل VIP للتقسيط</h3>
+        <button class="btn-icon" onclick="document.getElementById('vip-receipt-modal').classList.remove('active')">&times;</button>
+      </div>
+      <div class="modal-body" style="background:#1e293b; padding:14px;">
+        <div class="receipt-paper" id="vip-receipt-paper"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="document.getElementById('vip-receipt-modal').classList.remove('active')">إغلاق</button>
+        <button class="btn btn-primary" onclick="window.print()">طباعة حرارية 80mm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="vip-print-area"></div>
+
+  <script src="/assets/js/qrcode.min.js"></script>
+  <script src="/assets/js/phonepro-api.js"></script>
+  <script>
+    let currentDetails = null;
+    const esc = v => String(v == null ? '-' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const fmt = v => Number(v || 0).toFixed(2) + ' دج';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.PhonePro && PhonePro.auth) PhonePro.auth.checkAndEnforce();
+      loadContracts();
+    });
+
+    async function loadContracts() {
+      const status = document.getElementById('filter-status').value;
+      const tbody = document.getElementById('contracts-tbody');
+      try {
+        const list = await PhonePro.installments.list(status);
+        document.getElementById('contracts-count').textContent = `${list.length} عقد`;
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:24px; color:var(--text-muted);">لا توجد عقود تقسيط حالياً.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map(item => {
+          const c = item.contract || {};
+          const cust = item.customer || {};
+          const vipHtml = c.vip ? `<span class="vip-badge">★ ${esc(c.vipTier || 'VIP')}</span>` : '<span style="color:var(--text-muted);">-</span>';
+          const statusCls = c.status === 'COMPLETED' ? 'status-completed' : 'status-active';
+          const statusTxt = c.status === 'COMPLETED' ? 'مكتمل' : 'نشط';
+          return `<tr>
+            <td><strong>${esc(c.contractNumber)}</strong></td>
+            <td>${esc(cust.fullName || cust.name)}<br><small style="color:var(--text-muted);">${esc(cust.phone)}</small></td>
+            <td>${vipHtml}</td>
+            <td>${fmt(c.totalAmount)}</td>
+            <td style="color:#34d399;">${fmt(c.paidAmount)}</td>
+            <td style="color:#fbbf24; font-weight:700;">${fmt(c.remainingAmount)}</td>
+            <td>${esc(c.installmentCount)} × ${fmt(c.monthlyAmount)}</td>
+            <td><span class="status-pill ${statusCls}">${statusTxt}</span></td>
+            <td style="display:flex; gap:6px;">
+              <button class="btn btn-sm btn-primary" onclick="openContractDetails('${c.id}')">تتبع / دفع</button>
+              <button class="btn btn-sm btn-secondary" onclick="quickPrintVip('${c.id}')">وصل VIP</button>
+            </td>
+          </tr>`;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#f87171;">تعذر التحميل: ${esc(err.message)}</td></tr>`;
+      }
+    }
+
+    async function openContractDetails(id) {
+      try {
+        currentDetails = await PhonePro.installments.details(id);
+        renderContractModal(currentDetails);
+        document.getElementById('contract-modal').classList.add('active');
+      } catch (err) {
+        PhonePro.showToast('تعذر جلب تفاصيل العقد: ' + err.message, 'error');
+      }
+    }
+
+    function closeContractModal() {
+      document.getElementById('contract-modal').classList.remove('active');
+    }
+
+    function renderContractModal(data) {
+      const c = data.contract || {};
+      const cust = data.customer || {};
+      const schedules = data.schedules || [];
+      document.getElementById('modal-contract-title').textContent = `عقد ${c.contractNumber} — ${cust.fullName || cust.name || ''}`;
+      const rows = schedules.map(s => {
+        const rem = Math.max(0, Number(s.dueAmount || 0) - Number(s.paidAmount || 0));
+        const isPaid = s.status === 'PAID';
+        const badge = isPaid ? '<span class="status-pill status-completed">مدفوع</span>' : '<span class="status-pill status-pending">مستحق</span>';
+        const btn = isPaid ? '-' : `<button class="btn btn-sm btn-primary" onclick="paySchedule('${c.id}','${s.id}',${rem})">دفع القسط (${rem.toFixed(2)} دج)</button>`;
+        return `<tr><td>#${s.installmentNo}</td><td>${esc(s.dueDate)}</td><td>${fmt(s.dueAmount)}</td><td>${fmt(s.paidAmount)}</td><td>${badge}</td><td>${btn}</td></tr>`;
+      }).join('');
+      document.getElementById('modal-contract-body').innerHTML = `
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px;">
+          <div style="background:var(--bg-input); padding:10px; border-radius:8px;"><div style="font-size:0.75rem;color:var(--text-muted);">الإجمالي</div><strong>${fmt(c.totalAmount)}</strong></div>
+          <div style="background:var(--bg-input); padding:10px; border-radius:8px;"><div style="font-size:0.75rem;color:var(--text-muted);">المدفوع</div><strong style="color:#34d399;">${fmt(c.paidAmount)}</strong></div>
+          <div style="background:var(--bg-input); padding:10px; border-radius:8px;"><div style="font-size:0.75rem;color:var(--text-muted);">المتبقي</div><strong style="color:#fbbf24;">${fmt(c.remainingAmount)}</strong></div>
+        </div>
+        <table class="data-table" style="width:100%;">
+          <thead><tr><th>#</th><th>تاريخ الاستحقاق</th><th>المبلغ</th><th>المدفوع</th><th>الحالة</th><th>دفع</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    async function paySchedule(contractId, scheduleId, amount) {
+      try {
+        currentDetails = await PhonePro.installments.pay(contractId, { scheduleId, amount, paymentMethod: 'CASH' });
+        PhonePro.showToast('تم تسجيل دفع القسط وتحديث الصندوق بنجاح', 'success');
+        renderContractModal(currentDetails);
+        loadContracts();
+      } catch (err) {
+        PhonePro.showToast('فشل الدفع: ' + err.message, 'error');
+      }
+    }
+
+    async function quickPrintVip(id) {
+      try {
+        currentDetails = await PhonePro.installments.details(id);
+        printCurrentVipReceipt();
+      } catch (err) {
+        PhonePro.showToast('تعذر تحميل الوصل: ' + err.message, 'error');
+      }
+    }
+
+    function buildQrDataUrl(text, size = 96) {
+      if (typeof QRCode === 'undefined') return '';
+      try {
+        const tmp = document.createElement('div');
+        tmp.style.cssText = 'position:absolute;left:-9999px;top:-9999px;';
+        document.body.appendChild(tmp);
+        new QRCode(tmp, { text: String(text || ''), width: size, height: size, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+        const img = tmp.querySelector('img');
+        const canvas = tmp.querySelector('canvas');
+        const url = (img && img.src && img.src.startsWith('data:')) ? img.src : (canvas ? canvas.toDataURL('image/png') : '');
+        tmp.remove();
+        return url;
+      } catch (_) { return ''; }
+    }
+
+    function printCurrentVipReceipt() {
+      if (!currentDetails) return;
+      const c = currentDetails.contract || {};
+      const cust = currentDetails.customer || {};
+      const sale = currentDetails.sale || {};
+      const schedules = currentDetails.schedules || [];
+      const dateIso = (c.createdAt ? String(c.createdAt) : new Date().toISOString()).slice(0, 10);
+      const qrUrl = buildQrDataUrl(`SSP-VIP|${c.contractNumber || ''}|${Number(c.remainingAmount || 0).toFixed(2)}DZD|${dateIso}|PhonePro`, 96);
+      const nextSched = schedules.find(s => s.status !== 'PAID') || schedules[0];
+      const rows = (sale.items || []).map(it => `<div class="row"><span>${esc(it.productNameSnapshot)} × ${esc(it.quantity)}</span><b>${fmt(it.totalPrice)}</b></div>`).join('');
+      const vipBanner = c.vip ? `<div style="background:#0f172a;color:#facc15;padding:4px 8px;border-radius:4px;font-weight:900;font-size:12px;margin:4px 0;">★ بطاقة عميل VIP (${esc(c.vipTier || 'GOLD')}) ★</div>` : '';
+      const html = `<div class="center"><b>PhonePro</b>${vipBanner}<h3 style="margin:4px 0;">وصل تتبع التقسيط VIP</h3><div style="font-size:11px;color:#475569;">${esc(dateIso)}</div><div style="font-weight:900;font-size:14px;">${esc(c.contractNumber)}</div><div>الزبون: <b>${esc(cust.fullName || cust.name)}</b> (${esc(cust.phone)})</div></div><hr>${rows}<hr><div class="row"><span>الإجمالي</span><b>${fmt(c.totalAmount)}</b></div><div class="row"><span>الدفعة الأولى</span><span>${fmt(c.downPayment)}</span></div><div class="row"><span>المدفوع</span><span>${fmt(c.paidAmount)}</span></div><div class="row" style="font-size:14px;"><b>المتبقي</b><b>${fmt(c.remainingAmount)}</b></div>${nextSched ? `<div class="row"><span>الاستحقاق القادم</span><b>${esc(nextSched.dueDate)}</b></div>` : ''}${qrUrl ? `<hr><div class="qr-wrap"><img src="${qrUrl}" alt="VIP QR"><span style="font-size:10px;color:#475569;margin-top:3px;">امسح QR لتتبع أقساط VIP</span></div>` : ''}<hr><div class="center">شكراً لثقتكم — PhonePro</div>`;
+      document.getElementById('vip-print-area').innerHTML = html;
+      document.getElementById('vip-receipt-paper').innerHTML = html;
+      document.getElementById('vip-receipt-modal').classList.add('active');
+    }
+  </script>
+</body>
+</html>

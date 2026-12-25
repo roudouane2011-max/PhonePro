@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#070B14}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhonePro - ورشة صيانة الهواتف النقالة</title>
+  <link rel="stylesheet" href="/assets/css/phonepro.css">
+  <script src="/assets/js/lib/qrcode.min.js"></script>
+  <script src="/assets/js/lib/JsBarcode.all.min.js"></script>
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar"></aside>
+
+    <!-- Main Workspace -->
+    <main class="main-wrapper">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-search">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          <input type="text" id="kanban-search" placeholder="بحث برقم التذكرة، IMEI، اسم الزبون، أو رقم الهاتف..." onkeyup="filterKanban()">
+        </div>
+
+        <div class="topbar-actions">
+          <a href="/intake.html" class="btn btn-primary">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            <span>استلام جهاز جديد</span>
+          </a>
+          <button class="btn-icon" onclick="loadKanbanBoard()" title="تحديث اللوحة">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <div class="page-container">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>لوحة الصيانة</h2>
+            <p>متابعة وتحديث مسار إصلاح أجهزة الزبائن من الاستلام حتى التسليم وتطهير البيانات الحساسة</p>
+          </div>
+          <div class="pp-u-flex8">
+            <span class="security-badge">
+              <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
+              تشفير النمط/الرمز AES-256-GCM
+            </span>
+            <span class="zero-knowledge-badge">
+              <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+              تطهير تلقائي عند التسليم
+            </span>
+          </div>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="card-top">
+              <span class="title">أجهزة قيد العمل</span>
+              <div class="icon-box" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg></div>
+            </div>
+            <div class="value" id="stat-in-progress">0</div>
+            <div class="subtext">قيد الصيانة والتجريب في الورشة</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="card-top">
+              <span class="title">أجهزة جاهزة للتسليم</span>
+              <div class="icon-box" style="background: rgba(16, 185, 129, 0.15); color: #10b981;"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+            </div>
+            <div class="value" id="stat-ready">0</div>
+            <div class="subtext">أجهزة تم إصلاحها بانتظار استلام الزبون</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="card-top">
+              <span class="title">مستلمة حديثاً</span>
+              <div class="icon-box" style="background: rgba(100, 116, 139, 0.15); color: #94a3b8;"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M22 12h-6l-2 3h-4l-2-3H2"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg></div>
+            </div>
+            <div class="value" id="stat-received">0</div>
+            <div class="subtext">في انتظار الفحص والتشخيص المبدئي</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="card-top">
+              <span class="title">تم تسليمها</span>
+              <div class="icon-box" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6;"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 12 2 2 4-4"></path></svg></div>
+            </div>
+            <div class="value" id="stat-delivered">0</div>
+            <div class="subtext">تم تطهير بيانات القفل تلقائياً بالكامل</div>
+          </div>
+        </div>
+
+        <!-- Kanban Columns -->
+        <div class="kanban-board" id="kanban-board">
+          
+          <!-- Column 1: RECEIVED -->
+          <div class="kanban-column" data-status="RECEIVED">
+            <div class="kanban-column-header">
+              <div class="column-badge">
+                <span class="column-dot" style="background: var(--status-received);"></span>
+                <span>مستلم</span>
+              </div>
+              <span class="column-count" id="count-RECEIVED">0</span>
+            </div>
+            <div class="kanban-cards" id="cards-RECEIVED"></div>
+          </div>
+
+          <!-- Column 2: DIAGNOSED -->
+          <div class="kanban-column" data-status="DIAGNOSED">
+            <div class="kanban-column-header">
+              <div class="column-badge">
+                <span class="column-dot" style="background: var(--status-diagnosed);"></span>
+                <span>تم التشخيص</span>
+              </div>
+              <span class="column-count" id="count-DIAGNOSED">0</span>
+            </div>
+            <div class="kanban-cards" id="cards-DIAGNOSED"></div>
+          </div>
+
+          <!-- Column 3: IN_PROGRESS -->
+          <div class="kanban-column" data-status="IN_PROGRESS">
+            <div class="kanban-column-header">
+              <div class="column-badge">
+                <span class="column-dot" style="background: var(--status-progress);"></span>
+                <span>قيد الصيانة</span>
+              </div>
+              <span class="column-count" id="count-IN_PROGRESS">0</span>
+            </div>
+            <div class="kanban-cards" id="cards-IN_PROGRESS"></div>
+          </div>
+
+          <!-- Column 4: READY -->
+          <div class="kanban-column" data-status="READY">
+            <div class="kanban-column-header">
+              <div class="column-badge">
+                <span class="column-dot" style="background: var(--status-ready);"></span>
+                <span>جاهز للتسليم</span>
+              </div>
+              <span class="column-count" id="count-READY">0</span>
+            </div>
+            <div class="kanban-cards" id="cards-READY"></div>
+          </div>
+
+          <!-- Column 5: DELIVERED -->
+          <div class="kanban-column" data-status="DELIVERED">
+            <div class="kanban-column-header">
+              <div class="column-badge">
+                <span class="column-dot" style="background: var(--status-delivered);"></span>
+                <span>تم التسليم (Delivered &amp; Purged)</span>
+              </div>
+              <span class="column-count" id="count-DELIVERED">0</span>
+            </div>
+            <div class="kanban-cards" id="cards-DELIVERED"></div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Ticket Details & Workshop Actions Modal -->
+  <div class="modal-overlay" id="ticket-modal">
+    <div class="modal-box" style="max-width: 780px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <h3 id="modal-ticket-number">REP-2026-XXXXX</h3>
+          <span class="security-badge" id="modal-status-badge">RECEIVED</span>
+        </div>
+        <button class="btn-icon" onclick="closeTicketModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Customer & Device Overview -->
+        <div class="form-row" style="background: var(--bg-input); padding: 15px; border-radius: var(--radius-md); border: 1px solid var(--border);">
+          <div>
+            <div class="pp-u-caption">الزبون:</div>
+            <div style="font-size: 1.1rem; font-weight: 800; color: #fff;" id="modal-customer-name">--</div>
+            <div style="font-size: 0.88rem; color: #C9A84C;" id="modal-customer-phone">--</div>
+          </div>
+          <div>
+            <div class="pp-u-caption">الجهاز:</div>
+            <div style="font-size: 1.1rem; font-weight: 800; color: #fff;" id="modal-device-model">--</div>
+            <div style="font-size: 0.82rem; color: var(--text-secondary);" id="modal-device-imei">IMEI: --</div>
+          </div>
+          <div>
+            <div class="pp-u-caption">التكلفة والمالية:</div>
+            <div style="font-size: 1.1rem; font-weight: 800; color: #34d399;" id="modal-financial-summary">0.00 دج</div>
+            <div style="font-size: 0.8rem; color: #f87171;" id="modal-balance-due">الباقي: 0.00 دج</div>
+          </div>
+        </div>
+
+        <!-- Issue & Technician Diagnosis -->
+        <div class="form-group">
+          <div class="form-label">العطل المصرح به من الزبون:</div>
+          <div style="background: var(--bg-input); padding: 10px; border-radius: 6px; font-size: 0.9rem;" id="modal-problem-desc">--</div>
+        </div>
+
+        <div class="form-group">
+          <label for="modal-technician-diagnosis">تشخيص الفني وتقرير الصيانة:</label>
+          <textarea class="form-control" id="modal-technician-diagnosis" rows="2" placeholder="أدخل تقرير الفحص والقطع المقترح استبدالها..."></textarea>
+        </div>
+
+        <!-- Audited Passcode Reveal Box -->
+        <div style="background: rgba(201, 168, 76, 0.08); border: 1px dashed rgba(56, 189, 248, 0.4); padding: 15px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between;">
+          <div>
+            <div style="font-weight: 700; color: #C9A84C; display: flex; align-items: center; gap: 6px;">
+              <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
+              رمز / نمط قفل شاشة الجهاز
+            </div>
+            <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 3px;" id="modal-passcode-status-desc">
+              مشفر بـ AES-256-GCM. يخضع فك التشفير لسجل تدقيق أمني فوري.
+            </div>
+          </div>
+          <div id="modal-passcode-action-box">
+            <button class="btn btn-sm btn-secondary" onclick="revealCurrentTicketPasscode()"> إظهار الرمز للفني
+            </button>
+          </div>
+        </div>
+
+        <!-- Spare Parts Consumed Table -->
+        <div class="form-group">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;">
+            <div class="form-label">قطع الغيار المستهلكة من المخزن:</div>
+            <button class="btn btn-sm btn-secondary" onclick="openAddPartModal()">+ إضافة قطعة غيار</button>
+          </div>
+          <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; padding: 8px;">
+            <table style="width: 100%; font-size: 0.85rem; border-collapse: collapse;" id="modal-parts-table">
+              <thead>
+                <tr style="color: var(--text-muted); border-bottom: 1px solid var(--border);">
+                  <th style="padding: 6px; text-align: right;">القطعة</th>
+                  <th style="padding: 6px; text-align: center;">الكمية</th>
+                  <th style="padding: 6px; text-align: left;">سعر الوحدة</th>
+                </tr>
+              </thead>
+              <tbody id="modal-parts-list">
+                <tr><td colspan="3" style="text-align: center; padding: 10px; color: var(--text-muted);">لا توجد قطع غيار مسجلة</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Workshop Photos Section -->
+        <div class="form-group">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;">
+            <label for="modal-photo-upload">صور وتوثيق حالة الجهاز في الورشة:</label>
+            <div class="pp-u-flex8">
+              <input type="file" id="modal-photo-upload" accept="image/*" style="display: none;" onchange="uploadTicketPhotoFromModal(this)">
+              <button class="btn btn-sm btn-secondary" onclick="document.getElementById('modal-photo-upload').click()">+ إضافة صورة للورشة</button>
+            </div>
+          </div>
+          <div id="modal-photos-gallery" style="display: flex; gap: 10px; flex-wrap: wrap; background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; padding: 10px; min-height: 75px; align-items: center;">
+            <span style="color: var(--text-muted); font-size: 0.85rem;">لا توجد صور مرفقة</span>
+          </div>
+        </div>
+
+        <!-- Status Transition Selector -->
+        <div class="form-group">
+          <div class="form-label">تغيير حالة التذكرة في الورشة:</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-sm btn-secondary" onclick="transitionStatus('DIAGNOSED')">تم التشخيص</button>
+            <button class="btn btn-sm btn-secondary" onclick="transitionStatus('IN_PROGRESS')">قيد الصيانة</button>
+            <button class="btn btn-sm btn-secondary" onclick="transitionStatus('READY')">جاهز للتسليم</button>
+            <button class="btn btn-sm btn-success" onclick="deliverTicketAction()">تسليم الجهاز (تطهير تلقائي)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="printThermalTicket()">طباعة وصل الاستلام</button>
+        <button class="btn btn-primary" onclick="closeTicketModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thermal Ticket Hidden Print Container -->
+  <div id="thermal-print-area" class="printable-receipt" style="display: none;"></div>
+
+  <script src="/assets/js/phonepro-api.js"></script>
+    <script src="/assets/js/phonepro-spa.js"></script>
+  <script>
+    let currentKanbanData = null;
+    let selectedTicket = null;
+
+    async function loadKanbanBoard() {
+      try {
+        const kanban = await PhonePro.repairs.getKanban();
+        currentKanbanData = kanban;
+        renderKanban(kanban);
+      } catch (err) {
+        PhonePro.showToast('تعذر تحميل تذاكر الصيانة: ' + err.message, 'error');
+      }
+    }
+
+    function renderKanban(kanban) {
+      const statuses = ['RECEIVED', 'DIAGNOSED', 'IN_PROGRESS', 'READY', 'DELIVERED'];
+      
+      let inProgressCount = 0;
+      let readyCount = 0;
+      let receivedCount = 0;
+      let deliveredCount = 0;
+
+      statuses.forEach(status => {
+        const container = document.getElementById(`cards-${status}`);
+        const countBadge = document.getElementById(`count-${status}`);
+        if (!container) return;
+
+        const tickets = kanban[status] || [];
+        countBadge.innerText = tickets.length;
+        container.innerHTML = '';
+
+        if (status === 'IN_PROGRESS') inProgressCount = tickets.length;
+        if (status === 'READY') readyCount = tickets.length;
+        if (status === 'RECEIVED') receivedCount = tickets.length;
+        if (status === 'DELIVERED') deliveredCount = tickets.length;
+
+        tickets.forEach(ticket => {
+          const card = document.createElement('div');
+          card.className = 'ticket-card';
+          card.onclick = () => openTicketModal(ticket);
+
+          const brand = ticket.deviceBrand ? ticket.deviceBrand.name : '';
+          const model = ticket.deviceModel ? ticket.deviceModel.modelName : '';
+          const clientName = ticket.customer ? ticket.customer.fullName : 'زبون غير مسجل';
+          const clientPhone = ticket.customer ? ticket.customer.phone : '';
+
+          card.innerHTML = `
+            <div class="ticket-header">
+              <span class="ticket-num">${ticket.ticketNumber}</span>
+              ${ticket.isWarrantyClaim ? '<span class="ticket-urgency">ضمان</span>' : ''}
+            </div>
+            <div class="ticket-device">${brand} ${model}</div>
+            <div class="ticket-client">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+              <span>${clientName} (${clientPhone})</span>
+            </div>
+            <div class="ticket-issue">${ticket.problemDescription || 'عطل غير محدد'}</div>
+            <div class="ticket-footer">
+              <span class="ticket-cost">${ticket.totalCost || 0} دج</span>
+              <span class="ticket-tech">
+                ${status === 'DELIVERED' ? '<span class="zero-knowledge-badge">مطهّر</span>' : 'قفل مشفر'}
+              </span>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      });
+
+      document.getElementById('stat-in-progress').innerText = inProgressCount;
+      document.getElementById('stat-ready').innerText = readyCount;
+      document.getElementById('stat-received').innerText = receivedCount;
+      document.getElementById('stat-delivered').innerText = deliveredCount;
+    }
+
+    async function openTicketModal(ticket) {
+      selectedTicket = ticket;
+      document.getElementById('modal-ticket-number').innerText = ticket.ticketNumber;
+      document.getElementById('modal-status-badge').innerText = ticket.status;
+      
+      const clientName = ticket.customer ? ticket.customer.fullName : 'زبون عام';
+      const clientPhone = ticket.customer ? ticket.customer.phone : 'بدون رقم';
+      const brand = ticket.deviceBrand ? ticket.deviceBrand.name : '';
+      const model = ticket.deviceModel ? ticket.deviceModel.modelName : '';
+
+      document.getElementById('modal-customer-name').innerText = clientName;
+      document.getElementById('modal-customer-phone').innerText = clientPhone;
+      document.getElementById('modal-device-model').innerText = `${brand} ${model}`;
+      document.getElementById('modal-device-imei').innerText = `IMEI: ${ticket.imeiOrSerial || 'غير مسجل'}`;
+      
+      document.getElementById('modal-financial-summary').innerText = `${ticket.totalCost || 0} دج (المدفوع: ${ticket.depositAmount || 0} دج)`;
+      document.getElementById('modal-balance-due').innerText = `المتبقي: ${ticket.balanceDue || 0} دج`;
+      document.getElementById('modal-problem-desc').innerText = ticket.problemDescription || '--';
+      document.getElementById('modal-technician-diagnosis').value = ticket.technicianDiagnosis || '';
+
+      const actionBox = document.getElementById('modal-passcode-action-box');
+      const descBox = document.getElementById('modal-passcode-status-desc');
+
+      if (ticket.status === 'DELIVERED' || ticket.passcodeWipedAt) {
+        actionBox.innerHTML = '<span class="zero-knowledge-badge">تم التطهير الكامل</span>';
+        descBox.innerText = `تم مسح رمز القفل نهائياً عند تسليم الجهاز بتوقيت: ${ticket.passcodeWipedAt || ''}`;
+      } else {
+        actionBox.innerHTML = '<button class="btn btn-sm btn-secondary" onclick="revealCurrentTicketPasscode()">إظهار الرمز للفني</button>';
+        descBox.innerText = 'مشفر بـ AES-256-GCM. يخضع فك التشفير لسجل تدقيق أمني فوري.';
+      }
+
+      // Load parts
+      try {
+        const details = await PhonePro.repairs.getDetails(ticket.id);
+        const partsList = document.getElementById('modal-parts-list');
+        partsList.innerHTML = '';
+        if (details.parts && details.parts.length > 0) {
+          details.parts.forEach(p => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td style="padding: 6px;">${p.product ? p.product.name : 'قطعة'}</td>
+              <td style="padding: 6px; text-align: center;">${p.quantity}</td>
+              <td style="padding: 6px; text-align: left;">${p.unitPrice} دج</td>
+            `;
+            partsList.appendChild(row);
+          });
+        } else {
+          partsList.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 10px; color: var(--text-muted);">لا توجد قطع غيار مسجلة</td></tr>';
+        }
+
+        // Load photos gallery
+        const photosGallery = document.getElementById('modal-photos-gallery');
+        photosGallery.innerHTML = '';
+        if (details.photos && details.photos.length > 0) {
+          details.photos.forEach(ph => {
+            const card = document.createElement('div');
+            card.style = 'position: relative; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: #000; text-align: center;';
+            card.innerHTML = `
+              <a href="/api/v1/repairs/photos/${ph.id}/view" target="_blank" title="عرض الصورة بالحجم الكامل">
+                <img src="/api/v1/repairs/photos/${ph.id}/view" style="width: 85px; height: 85px; object-fit: cover; display: block;" />
+              </a>
+              <div style="font-size: 10px; color: #fff; background: rgba(0,0,0,0.7); padding: 2px;">${ph.phase || 'ورشة'}</div>
+            `;
+            photosGallery.appendChild(card);
+          });
+        } else {
+          photosGallery.innerHTML = '<span style="color: var(--text-muted); font-size: 0.85rem;">لا توجد صور مرفقة</span>';
+        }
+      } catch (e) {
+        console.error('Parts or photos load error:', e);
+      }
+
+      document.getElementById('ticket-modal').classList.add('active');
+    }
+
+    async function uploadTicketPhotoFromModal(input) {
+      if (!selectedTicket || !input.files || !input.files[0]) return;
+      const file = input.files[0];
+      const phase = prompt('مرحلة الصورة:\n1 = قبل الفتح (BEFORE_OPEN)\n2 = أثناء الصيانة (DURING_REPAIR)\n3 = بعد الإصلاح (AFTER_REPAIR)', '1');
+      let phaseStr = 'BEFORE_OPEN';
+      if (phase === '2') phaseStr = 'DURING_REPAIR';
+      else if (phase === '3') phaseStr = 'AFTER_REPAIR';
+
+      const notes = prompt('ملاحظة على الصورة (اختياري):', 'توثيق حالة الشاشة/البوردة');
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('phase', phaseStr);
+      if (notes) formData.append('notes', notes);
+
+      try {
+        PhonePro.showToast('جاري رفع الصورة...', 'info');
+        // Through PhonePro.request: sends the Bearer token and renews it once
+        // on 401 (a raw fetch here sent no Authorization at all -> always 401).
+        await PhonePro.request(`/repairs/${selectedTicket.id}/photos`, {
+          method: 'POST',
+          body: formData
+        });
+        PhonePro.showToast('تم رفع الصورة بنجاح!', 'success');
+        // Reload details
+        openTicketModal(selectedTicket);
+      } catch (e) {
+        PhonePro.showToast('خطأ أثناء الرفع: ' + e.message, 'error');
+      }
+    }
+
+    function closeTicketModal() {
+      document.getElementById('ticket-modal').classList.remove('active');
+      selectedTicket = null;
+    }
+
+    async function revealCurrentTicketPasscode() {
+      if (!selectedTicket) return;
+      const reason = prompt('الرجاء كتابة سبب الاطّلاع على رمز القفل (سيسجل في الـ Audit Log):', 'إجراء فحص الشاشة بعد التغيير');
+      if (!reason) return;
+
+      try {
+        const resp = await PhonePro.repairs.revealPasscode(selectedTicket.id, PhonePro.currentTechnicianId, reason);
+        const actionBox = document.getElementById('modal-passcode-action-box');
+        actionBox.innerHTML = `
+          <div style="background: #C9A84C; color: #fff; padding: 6px 14px; border-radius: 6px; font-size: 1.1rem; font-weight: 800; font-family: var(--font-en); letter-spacing: 2px;">
+            ${resp.passcodeOrPattern || 'بدون رمز'}
+          </div>
+        `;
+        PhonePro.showToast('تم فك تشفير الرمز بنجاح وتسجيل عملية الاطّلاع', 'success');
+      } catch (err) {
+        PhonePro.showToast('فشل فك التشفير: ' + err.message, 'error');
+      }
+    }
+
+    async function transitionStatus(newStatus) {
+      if (!selectedTicket) return;
+      try {
+        const notes = document.getElementById('modal-technician-diagnosis').value;
+        const updated = await PhonePro.repairs.updateStatus(selectedTicket.id, newStatus, notes);
+        PhonePro.showToast(`تم تغيير الحالة إلى: ${newStatus}`, 'success');
+        closeTicketModal();
+        loadKanbanBoard();
+      } catch (err) {
+        PhonePro.showToast('تعذر تغيير الحالة: ' + err.message, 'error');
+      }
+    }
+
+    async function deliverTicketAction() {
+      if (!selectedTicket) return;
+      const confirmDeliver = confirm('تأكيد تسليم الجهاز؟\nسيتم إغلاق التذكرة، تحصيل أي مبالغ متبقية، وتطهير رمز القفل نهائياً.');
+      if (!confirmDeliver) return;
+
+      try {
+        // Collect balance if any
+        if (selectedTicket.balanceDue && parseFloat(selectedTicket.balanceDue) > 0) {
+          await PhonePro.repairs.addPayment(selectedTicket.id, selectedTicket.balanceDue, 'FINAL_PAYMENT', 'CASH', 'دفع المتبقي عند التسليم');
+        }
+
+        const updated = await PhonePro.repairs.updateStatus(selectedTicket.id, 'DELIVERED', 'تم تسليم الجهاز وتطهير رمز الحماية');
+        PhonePro.showToast('تم تسليم الجهاز ومسح رمز القفل نهائياً بنجاح!', 'success');
+        closeTicketModal();
+        loadKanbanBoard();
+      } catch (err) {
+        PhonePro.showToast('خطأ أثناء التسليم: ' + err.message, 'error');
+      }
+    }
+
+    async function openAddPartModal() {
+      if (!selectedTicket) return;
+      try {
+        const parts = await PhonePro.catalog.getSpareParts();
+        if (!parts || parts.length === 0) {
+          alert('لا توجد قطع غيار مسجلة في المخزن حالياً.');
+          return;
+        }
+
+        let partOptions = parts.map((p, i) => `${i + 1}. ${p.name} (السعر: ${p.retailPrice} دج | المتوفر: ${p.currentStock})`).join('\n');
+        let choice = prompt(`اختر رقم قطعة الغيار لإضافتها للتذكرة:\n\n${partOptions}`);
+        if (!choice) return;
+
+        let index = parseInt(choice) - 1;
+        if (index >= 0 && index < parts.length) {
+          const selectedPart = parts[index];
+          await PhonePro.repairs.addPart(selectedTicket.id, selectedPart.id, 1);
+          PhonePro.showToast(`تمت إضافة ${selectedPart.name} إلى التذكرة`, 'success');
+          // Reload ticket details
+          const updatedTicket = await PhonePro.repairs.getDetails(selectedTicket.id);
+          openTicketModal(updatedTicket.ticket);
+          loadKanbanBoard();
+        }
+      } catch (err) {
+        PhonePro.showToast('خطأ في إضافة قطعة الغيار: ' + err.message, 'error');
+      }
+    }
+
+    async function printThermalTicket() {
+      if (!selectedTicket) return;
+      const ticketId = selectedTicket.id;
+      const win = window.open('', '_blank');
+      if (!win) { PhonePro.showToast('السماح بالنوافذ المنبثقة مطلوب لطباعة الوصل.', 'error'); return; }
+      win.document.write('<!doctype html><meta charset="utf-8"><p>جاري تحميل الوصل...</p>');
+      try {
+        const load = () => fetch(`/api/v1/repairs/${encodeURIComponent(ticketId)}/receipt`, {
+          headers: { 'Authorization': `Bearer ${PhonePro.token}` }, cache: 'no-store'
+        });
+        let response = await load();
+        if (response.status === 401 && PhonePro.refreshToken && await PhonePro.tryRefresh()) response = await load();
+        if (!response.ok) throw new Error(response.status === 401 ? 'انتهت الجلسة، يرجى تسجيل الدخول مجدداً.' : 'تعذر تحميل الوصل (' + response.status + ')');
+        const type = response.headers.get('content-type') || '';
+        if (!type.toLowerCase().includes('text/html')) throw new Error('صيغة الوصل غير متوقعة.');
+        const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const safeTags = new Set(['DIV','SPAN','P','STRONG','B','BR','TABLE','TBODY','TR','TD','UL','LI']);
+        function copySafe(node, doc) {
+          if (node.nodeType === Node.TEXT_NODE) return doc.createTextNode(node.nodeValue);
+          if (node.nodeType !== Node.ELEMENT_NODE || !safeTags.has(node.tagName) || node.classList.contains('no-print')) return doc.createTextNode('');
+          const el = doc.createElement(node.tagName.toLowerCase());
+          const classes = ['center','store-title','store-sub','divider','ticket-badge','barcode-display','info-table','lbl','problem-box','financial-box','fin-row','total','terms','signatures','sig-col'];
+          classes.forEach(c => { if (node.classList.contains(c)) el.classList.add(c); });
+          Array.from(node.childNodes).forEach(child => el.appendChild(copySafe(child, doc)));
+          return el;
+        }
+        const doc = win.document;
+        doc.open(); doc.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>وصل استلام الصيانة</title><style>
+          @page { size:80mm auto; margin:0 } * { box-sizing:border-box } body { width:76mm; padding:2.5mm; margin:0; font:12px 'Almarai',Tahoma,Arial,sans-serif; direction:rtl; color:#000; background:#fff; overflow-wrap:anywhere }
+          .center {text-align:center} .store-title {font-size:15px;font-weight:800} .store-sub {margin:2px 0} .divider {border-top:1px dashed #000;margin:6px 0}
+          .ticket-badge {font-weight:bold;text-align:center;border:1px solid #000;padding:4px} .barcode-display {text-align:center;direction:ltr;font-size:11px;overflow-wrap:anywhere}
+          table {width:100%;border-collapse:collapse} td {vertical-align:top;padding:2px} .lbl {font-weight:bold;width:38%} .problem-box,.financial-box {border:1px solid #000;padding:4px;margin:6px 0}
+          .fin-row {display:flex;justify-content:space-between;gap:4px} .total {font-weight:bold} .terms {padding-right:15px;font-size:10px} .signatures {display:flex;justify-content:space-between;margin-top:15px} .sig-col {width:45%;text-align:center;border-top:1px dotted #000}
+          .qr-wrap {display:flex;flex-direction:column;align-items:center;justify-content:center;margin:8px 0 4px} .qr-wrap img {width:88px;height:88px;padding:2px;border:1px solid #000;background:#fff}
+          @media print {.no-print {display:none}}
+          </style></head><body>
+</body></html>`); doc.close();
+        Array.from(parsed.body.childNodes).forEach(node => doc.body.appendChild(copySafe(node, doc)));
+        if (typeof QRCode !== 'undefined') {
+          try {
+            const tmp = document.createElement('div');
+            tmp.style.cssText = 'position:absolute;left:-9999px;top:-9999px;';
+            document.body.appendChild(tmp);
+            const dt = (selectedTicket.createdAt ? String(selectedTicket.createdAt) : new Date().toISOString()).slice(0, 10);
+            const qrText = `SSP-REP|${selectedTicket.ticketNumber || ticketId}|${Number(selectedTicket.totalCost || 0).toFixed(2)}DZD|${dt}|PhonePro`;
+            new QRCode(tmp, { text: qrText, width: 88, height: 88, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+            const img = tmp.querySelector('img'), canvas = tmp.querySelector('canvas');
+            const dataUrl = (img && img.src && img.src.startsWith('data:')) ? img.src : (canvas ? canvas.toDataURL('image/png') : '');
+            tmp.remove();
+            if (dataUrl) {
+              const qrWrap = doc.createElement('div'); qrWrap.className = 'qr-wrap';
+              const qrImg = doc.createElement('img'); qrImg.src = dataUrl; qrImg.alt = 'QR';
+              const lbl = doc.createElement('span'); lbl.style.cssText = 'font-size:9.5px;margin-top:3px;'; lbl.textContent = 'امسح للتحقق من تذكرة الصيانة';
+              qrWrap.appendChild(qrImg); qrWrap.appendChild(lbl);
+              doc.body.appendChild(qrWrap);
+            }
+          } catch (_) {}
+        }
+        const button = doc.createElement('button'); button.className='no-print'; button.textContent='طباعة الوصل'; button.onclick=() => win.print(); doc.body.appendChild(button);
+        win.focus(); win.print();
+      } catch (error) { win.close(); PhonePro.showToast(error.message || 'تعذر طباعة الوصل', 'error'); }
+    }
+
+    function filterKanban() {
+      const q = document.getElementById('kanban-search').value.toLowerCase();
+      document.querySelectorAll('.ticket-card').forEach(card => {
+        const text = card.innerText.toLowerCase();
+        card.style.display = text.includes(q) ? 'block' : 'none';
+      });
+    }
+
+    // Initial load
+    document.addEventListener('DOMContentLoaded', () => {
+      loadKanbanBoard();
+    });
+  </script>
+</body>
+</html>
+
