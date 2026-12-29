@@ -14,7 +14,7 @@ class LoginAttemptTest {
   when(users.findByUsername(anyString())).thenReturn(Optional.empty());
   when(users.findByPhone(anyString())).thenReturn(Optional.empty());
   return new AuthController(mock(LicensingService.class), mock(EmailVerificationService.class), users,
-      mock(StoreRepository.class), mock(PasswordEncoder.class), mock(JwtService.class));
+      mock(StoreRepository.class), mock(PasswordEncoder.class), mock(JwtService.class), mock(ProvisioningService.class));
  }
  @Test void defaultStillLocksAfterFiveFailures() {
   System.clearProperty("phonepro.test.unlimited-login");

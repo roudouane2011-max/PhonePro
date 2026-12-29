@@ -6,7 +6,7 @@
 
 #define MyAppName "PhonePro"
 #define MyAppTitle "PhonePro ERP & Workshop"
-#define MyAppVersion "1.3.6"
+#define MyAppVersion "1.3.7"
 #define MyAppPublisher "EL GOLEA DEV"
 #define MyAppExeName "PhonePro.exe"
 #define SourceDir "package"
@@ -31,7 +31,7 @@ WizardSizePercent=120,120
 PrivilegesRequired=admin
 
 OutputDir=Output
-OutputBaseFilename=PhonePro-Setup-v1.3.6-Commercial
+OutputBaseFilename=PhonePro-Setup-v1.3.7-Commercial
 Compression=lzma2/ultra64
 SolidCompression=yes
 

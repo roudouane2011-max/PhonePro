@@ -14,6 +14,7 @@ import com.phonepro.security.AuthPrincipal;
 import com.phonepro.security.JwtService;
 import com.phonepro.service.EmailVerificationService;
 import com.phonepro.service.LicensingService;
+import com.phonepro.service.ProvisioningService;
 import io.jsonwebtoken.JwtException;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -75,19 +76,22 @@ public class AuthController {
     private final StoreRepository storeRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final ProvisioningService provisioningService;
 
     public AuthController(LicensingService licensingService,
                           EmailVerificationService emailService,
                           UserRepository userRepository,
                           StoreRepository storeRepository,
                           PasswordEncoder passwordEncoder,
-                          JwtService jwtService) {
+                          JwtService jwtService,
+                          ProvisioningService provisioningService) {
         this.licensingService = licensingService;
         this.emailService = emailService;
         this.userRepository = userRepository;
         this.storeRepository = storeRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.provisioningService = provisioningService;
     }
 
     /** pending registrations waiting for the email code (single node, in memory). */
@@ -518,6 +522,12 @@ public class AuthController {
         if (!"127.0.0.1".equals(remote) && !"0:0:0:0:0:0:0:1".equals(remote) && !"localhost".equalsIgnoreCase(remote)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(fail("Only available from local machine"));
         }
+        // Direct entry: a personalised EL GOLEA installer may have left a
+        // provisioning file for this still-empty install. Consume it now
+        // (after the secret/loopback checks above) so the owner enters
+        // with his own data and no local login/registration card. No-op
+        // when any local user already exists.
+        provisioningService.provisionIfNeeded();
         UUID storeId = resolveStoreId(null);
         LicenseStatusDto licStatus = licensingService.getLicenseStatus(storeId);
         if (licStatus.isExpired() || "SUSPENDED".equalsIgnoreCase(licStatus.getStatus())) {

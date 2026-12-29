@@ -9,6 +9,7 @@ import com.phonepro.dto.LicenseStatusDto;
 import com.phonepro.security.JwtService;
 import com.phonepro.service.EmailVerificationService;
 import com.phonepro.service.LicensingService;
+import com.phonepro.service.ProvisioningService;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -54,7 +55,7 @@ class LocalDesktopTokenSecurityTest {
         when(jwt.issueRefresh(any())).thenReturn("refresh-token");
         when(jwt.getAccessTtlSeconds()).thenReturn(900L);
         AuthController c = new AuthController(licensing, mock(EmailVerificationService.class), users,
-                stores, mock(PasswordEncoder.class), jwt);
+                stores, mock(PasswordEncoder.class), jwt, mock(ProvisioningService.class));
         ReflectionTestUtils.setField(c, "desktopLocalSecret", SECRET);
         return c;
     }
