@@ -143,11 +143,15 @@ public class LicensingService {
         if (exp != null && !expired) {
             days = Math.max(0, (Duration.between(Instant.now(), exp).getSeconds() + 86399) / 86400);
         }
+        // Local licence: offline trial, or a licence provisioned by the
+        // EL GOLEA installer (paid/founder). The stored plan decides what
+        // is displayed; only TRIAL counts as a trial.
+        String plan = getSetting(storeId, K_PLAN).filter(p -> !p.isBlank()).orElse("TRIAL");
         return LicenseStatusDto.builder()
                 .registered(true)
-                .trialActive(!expired)
+                .trialActive(!expired && "TRIAL".equalsIgnoreCase(plan))
                 .expired(expired)
-                .plan("TRIAL")
+                .plan(plan)
                 .status(expired ? "EXPIRED" : "ACTIVE")
                 .daysRemaining(days)
                 .expiresAt(exp)
