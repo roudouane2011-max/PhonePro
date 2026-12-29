@@ -93,7 +93,7 @@ server:
     include-exception: false
 
 app:
-  version: 1.3.5
+  version: 1.3.9
   jwt:
     secret: ${JWT_SECRET}                      # no default: openssl rand -base64 48
     issuer: phonepro
@@ -103,11 +103,13 @@ app:
   license:
     product-code: ${LICENSE_PRODUCT_CODE:PHONE_PRO}
     devcenter-url: ${DEVCENTER_URL:https://api.elgoleadevl.com}
+    # EL GOLEA CLOUD storefront: verify-local-key for trial->annual refresh
+    cloud-url: ${ELGOLEA_CLOUD_URL:https://elgoleadevl.com}
     devcenter-local-url: ${DEVCENTER_LOCAL_URL:http://localhost:8080}
     # RSA public key of DeveloperCenter (content of devcenter-public.pem, one line).
     # Default to active dc-C key.
     devcenter-public-key: ${DEVCENTER_PUBLIC_KEY:MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp8Tb4GQGtQASlxfvBCoGxha6jnzVrlwGH92+/qGo/g5pIR8AH8j11bwsuYhhTNyNPjZjcMXd2jt9i81ZQrHDhtVV7QRk9h6Nx9Nf3XupCAKtfu+IAUAlIZlpwC6j11fFS5QP2mYMiTcwhxJjoWcoiH5y0M1P70eu1gJc5NKPUW1N2zCoHkMgtZPyNyda/afr92SIN+EcTlyLt1RUIp0NDXUn1ptdIftPySfEjaOqgG1epalDn4pSoaLznkDFDs3UIpMDFmLY2vs0CCgUM7/ITxG+PLVbc5wxutVRmhr7vB4cNbg5SgLZkoa9YHPWqqX9UXcj0un0gxaS6fqLrM0SYwIDAQAB}
-    app-version: ${APP_VERSION:1.3.0}
+    app-version: ${APP_VERSION:1.3.9}
     handshake-interval-minutes: 60
     trial-days: 7
     allow-offline-trial: ${ALLOW_OFFLINE_TRIAL:true}

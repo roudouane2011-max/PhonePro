@@ -531,6 +531,13 @@ public class AuthController {
         UUID storeId = resolveStoreId(null);
         LicenseStatusDto licStatus = licensingService.getLicenseStatus(storeId);
         if (licStatus.isExpired() || "SUSPENDED".equalsIgnoreCase(licStatus.getStatus())) {
+            // He may have bought the annual licence in the store after the
+            // trial ended: one cloud check before refusing entry (offline
+            // keeps the refusal, it never grants anything by itself).
+            licensingService.refreshCloudLicense(storeId);
+            licStatus = licensingService.getLicenseStatus(storeId);
+        }
+        if (licStatus.isExpired() || "SUSPENDED".equalsIgnoreCase(licStatus.getStatus())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(fail("الترخيص منتهٍ أو معلّق. يرجى تفعيل البرنامج."));
         }
         // Find the provisioned owner first (direct entry must open with the
