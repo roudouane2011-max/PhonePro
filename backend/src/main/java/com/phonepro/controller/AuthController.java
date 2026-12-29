@@ -533,12 +533,26 @@ public class AuthController {
         if (licStatus.isExpired() || "SUSPENDED".equalsIgnoreCase(licStatus.getStatus())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(fail("الترخيص منتهٍ أو معلّق. يرجى تفعيل البرنامج."));
         }
-        // Find owner user or first active user
+        // Find the provisioned owner first (direct entry must open with the
+        // customer's own identity, not a seed account), then any non-seed
+        // active user, then the first active user.
         List<User> users = userRepository.findAll();
+        String provisionedOwner = licensingService
+                .getSetting(storeId, com.phonepro.service.LicensingService.K_PROVISIONED_OWNER)
+                .orElse("");
         User activeUser = users.stream()
                 .filter(User::isActive)
+                .filter(u -> !provisionedOwner.isBlank()
+                        && provisionedOwner.equalsIgnoreCase(u.getUsername()))
                 .findFirst()
-                .orElse(null);
+                .orElseGet(() -> users.stream()
+                        .filter(User::isActive)
+                        .filter(u -> !com.phonepro.service.ProvisioningService.isSeedUser(u))
+                        .findFirst()
+                        .orElseGet(() -> users.stream()
+                                .filter(User::isActive)
+                                .findFirst()
+                                .orElse(null)));
         if (activeUser == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(fail("لا يوجد مستخدم مسجل في النظام."));
         }

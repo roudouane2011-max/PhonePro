@@ -61,6 +61,7 @@ public class LicensingService {
     public static final String K_EMAIL = "license_email";
     public static final String K_WILAYA = "license_wilaya";
     public static final String K_KEY_HINT = "license_key_hint";
+    public static final String K_PROVISIONED_OWNER = "provisioned_owner_username";
 
     private final SystemSettingRepository settingRepository;
     private final StoreRepository storeRepository;

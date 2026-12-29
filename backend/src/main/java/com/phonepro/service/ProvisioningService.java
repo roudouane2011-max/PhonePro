@@ -38,18 +38,24 @@ import java.util.UUID;
  *    storeName, licenseEndsAt, licenseKind:'trial'|'paid'|'founder', issuedAt}
  *
  * On startup, and again when the desktop launcher asks for its local token,
- * this service consumes that file ONLY when the local database has no user
- * at all: it creates/updates the store (name + phone, address left empty
- * for the owner to fill from Settings), creates the owner user with an
- * unusable random password (entry is the desktop auto-login, not a typed
- * password), and writes the local licence settings so the desktop token
- * and LicensingService.isLicenceUsable both succeed until licenseEndsAt
- * (a founder file without a date gets one year from now).
+ * this service consumes that file when the local database is still in its
+ * seeded state (no user, or only the two V2 seed users admin/technicien
+ * that every fresh database ships with): it creates/updates the store
+ * (name + phone, address left empty for the owner to fill from Settings),
+ * creates the owner user with an unusable random password (entry is the
+ * desktop auto-login, not a typed password), and writes the local licence
+ * settings so the desktop token and LicensingService.isLicenceUsable both
+ * succeed until licenseEndsAt (a founder file without a date gets one
+ * year from now). When the provisioning identity already matches a local
+ * user, only the licence settings and the owner marker are refreshed.
  *
  * Hard rules:
- *  - an existing account is never overwritten: any local user -> ignore.
+ *  - an existing real account is never overwritten or deleted; the seed
+ *    users stay untouched beside the provisioned owner.
  *  - a corrupt file or another program's file is ignored, never breaks boot.
- *  - after consumption the file is renamed provisioning.consumed.json.
+ *  - after consumption the file is renamed provisioning.consumed.json;
+ *    a file refused because a real, different account exists is renamed
+ *    provisioning.ignored.json so it is not retried on every launch.
  *
  * ELGOLEA_PROVISIONING_PATH overrides the file location (tests).
  */
@@ -114,10 +120,6 @@ public class ProvisioningService implements ApplicationRunner {
     }
 
     private boolean doProvision() throws Exception {
-        // Never overwrite an existing account.
-        if (userRepository.count() > 0) {
-            return false;
-        }
         Path file = provisioningFile();
         if (!Files.isRegularFile(file)) {
             return false;
@@ -159,6 +161,36 @@ public class ProvisioningService implements ApplicationRunner {
             expiresAt = Instant.now().plus(365, ChronoUnit.DAYS);
         }
 
+        // ---- who already lives in this database? ----
+        // Every fresh database is seeded with admin + technicien (V2 seed),
+        // so "any user exists" must not block provisioning: only a real,
+        // non-seed account that is not this customer does.
+        java.util.List<User> existing = userRepository.findAll();
+        User matched = existing.stream()
+                .filter(u -> username.equalsIgnoreCase(u.getUsername())
+                        || (!email.isBlank() && email.equalsIgnoreCase(u.getEmail())))
+                .findFirst().orElse(null);
+        boolean seedOnly = existing.stream().allMatch(ProvisioningService::isSeedUser);
+        if (matched == null && !seedOnly) {
+            log.warn("[PROVISIONING] A real local account already exists and does not "
+                    + "match the provisioning identity; file set aside, nothing overwritten");
+            renameAfterCommit(file, "provisioning.ignored.json");
+            return false;
+        }
+
+        if (matched != null) {
+            // Same customer already registered locally: refresh only the
+            // licence + owner marker, never his account or store data.
+            UUID storeId = matched.getStore() != null ? matched.getStore().getId() : DEFAULT_STORE_ID;
+            writeLicenceSettings(storeId, kind, storeName, ownerName, phone, email, expiresAt);
+            licensingService.saveSetting(storeId, LicensingService.K_PROVISIONED_OWNER,
+                    matched.getUsername(), "Provisioned owner (direct entry)");
+            renameConsumedAfterCommit(file);
+            log.info("[PROVISIONING] Licence refreshed for existing owner={} kind={} until={}",
+                    matched.getUsername(), kind, expiresAt);
+            return true;
+        }
+
         // ---- store: create or update the single local store ----
         Store store = storeRepository.findAll().stream().findFirst().orElseGet(() -> {
             Store s = new Store();
@@ -188,6 +220,26 @@ public class ProvisioningService implements ApplicationRunner {
         userRepository.save(user);
 
         // ---- local licence settings (display + validity) ----
+        writeLicenceSettings(storeId, kind, storeName, ownerName, phone, email, expiresAt);
+        licensingService.saveSetting(storeId, LicensingService.K_PROVISIONED_OWNER,
+                username, "Provisioned owner (direct entry)");
+
+        renameConsumedAfterCommit(file);
+        log.info("[PROVISIONING] Direct entry provisioned: store={} owner={} kind={} until={}",
+                storeName, username, kind, expiresAt);
+        return true;
+    }
+
+    /** The two users the V2 seed migration plants in every fresh database. */
+    public static boolean isSeedUser(User u) {
+        return u != null && u.getId() != null
+                && (u.getId().toString().equals("00000000-0000-0000-0000-000000000001")
+                || u.getId().toString().equals("00000000-0000-0000-0000-000000000002"));
+    }
+
+    private void writeLicenceSettings(UUID storeId, String kind, String storeName,
+                                      String ownerName, String phone, String email,
+                                      Instant expiresAt) {
         String plan = switch (kind) {
             case "paid" -> "PRO_365_DAYS";
             case "founder" -> "FOUNDER";
@@ -204,17 +256,16 @@ public class ProvisioningService implements ApplicationRunner {
         licensingService.saveSetting(storeId, LicensingService.K_EXPIRES, expiresAt.toString(), "Provisioned licence expiry");
         licensingService.saveSetting(storeId, "license_sync_status", "PROVISIONED", "Provisioned by EL GOLEA installer");
         licensingService.getOrCreateInstallationId(storeId);
-
-        renameConsumedAfterCommit(file);
-        log.info("[PROVISIONING] Direct entry provisioned: store={} owner={} kind={} until={}",
-                storeName, username, kind, expiresAt);
-        return true;
     }
 
     private void renameConsumedAfterCommit(Path file) {
+        renameAfterCommit(file, "provisioning.consumed.json");
+    }
+
+    private void renameAfterCommit(Path file, String targetName) {
         Runnable rename = () -> {
             try {
-                Path consumed = file.resolveSibling("provisioning.consumed.json");
+                Path consumed = file.resolveSibling(targetName);
                 Files.move(file, consumed, StandardCopyOption.REPLACE_EXISTING);
             } catch (Exception e) {
                 log.warn("[PROVISIONING] Could not rename consumed file: {}", e.getMessage());
