@@ -192,7 +192,8 @@ class ProvisioningServiceTest {
         assertEquals("existing-owner", f.users.get(0).getUsername());
         assertEquals("محل قديم", f.stores.get(0).getName());
         assertEquals("عنوان قديم", f.stores.get(0).getAddress());
-        assertTrue(Files.exists(f.file), "ignored file is not consumed");
+        assertFalse(Files.exists(f.file), "refused file is set aside, not retried");
+        assertTrue(Files.exists(dir.resolve("provisioning.ignored.json")));
     }
 
     @Test
@@ -247,5 +248,65 @@ class ProvisioningServiceTest {
         assertFalse(status.isTrialActive());
         assertEquals(ends, status.getExpiresAt());
         assertTrue(f.licensing.isLicenceUsable(f.stores.get(0).getId()));
+    }
+
+    @Test
+    void seededFreshDatabaseStillProvisionsOwner(@TempDir Path dir) throws Exception {
+        // The exact field defect: every fresh database ships with the V2
+        // seed users admin + technicien, so provisioning must not treat
+        // their presence as an existing real account.
+        Fixture f = new Fixture(dir);
+        Store store = new Store();
+        store.setId(ProvisioningService.DEFAULT_STORE_ID);
+        store.setCode("MAIN");
+        store.setName("PhonePro Flagship Store");
+        store.setAddress("Rue de la Liberte");
+        f.stores.add(store);
+        User admin = new User();
+        admin.setId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
+        admin.setStore(store); admin.setUsername("admin");
+        admin.setFullName("Admin Responsable"); admin.setActive(true);
+        User tech = new User();
+        tech.setId(UUID.fromString("00000000-0000-0000-0000-000000000002"));
+        tech.setStore(store); tech.setUsername("technicien");
+        tech.setFullName("Fouad Expert"); tech.setActive(true);
+        f.users.add(admin); f.users.add(tech);
+        f.writeFile(provisioningJson("trial", "\"" + Instant.now().plus(7, ChronoUnit.DAYS) + "\""));
+
+        ResponseEntity<AuthResponseDto> res = f.controller.getLocalDesktopToken(f.desktopRequest());
+
+        assertEquals(200, res.getStatusCode().value());
+        assertEquals("owner@example.dz", res.getBody().getUsername(),
+                "direct entry must open as the customer, not the seed admin");
+        assertEquals(3, f.users.size(), "seed users stay, owner is added");
+        assertEquals("محل تجريبي", f.stores.get(0).getName());
+        assertEquals("", f.stores.get(0).getAddress());
+        assertFalse(Files.exists(f.file));
+        assertTrue(Files.exists(dir.resolve("provisioning.consumed.json")));
+    }
+
+    @Test
+    void matchedExistingOwnerGetsLicenceRefreshOnly(@TempDir Path dir) throws Exception {
+        Fixture f = new Fixture(dir);
+        Store store = new Store();
+        store.setId(UUID.randomUUID()); store.setCode("MAIN");
+        store.setName("محلي الحقيقي"); store.setAddress("عنواني الحقيقي");
+        f.stores.add(store);
+        User owner = new User();
+        owner.setId(UUID.randomUUID()); owner.setStore(store);
+        owner.setUsername("owner@example.dz"); owner.setEmail("owner@example.dz");
+        owner.setFullName("اسمي الحقيقي"); owner.setActive(true);
+        f.users.add(owner);
+        Instant ends = Instant.now().plus(7, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+        f.writeFile(provisioningJson("trial", "\"" + ends + "\""));
+
+        assertTrue(f.provisioning.provisionIfNeeded());
+
+        assertEquals(1, f.users.size());
+        assertEquals("اسمي الحقيقي", f.users.get(0).getFullName());
+        assertEquals("محلي الحقيقي", f.stores.get(0).getName());
+        assertEquals("عنواني الحقيقي", f.stores.get(0).getAddress());
+        assertEquals(ends, f.licensing.getLicenseStatus(store.getId()).getExpiresAt());
+        assertEquals(200, f.controller.getLocalDesktopToken(f.desktopRequest()).getStatusCode().value());
     }
 }

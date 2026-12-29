@@ -6,7 +6,7 @@
 
 #define MyAppName "PhonePro"
 #define MyAppTitle "PhonePro ERP & Workshop"
-#define MyAppVersion "1.3.7"
+#define MyAppVersion "1.3.8"
 #define MyAppPublisher "EL GOLEA DEV"
 #define MyAppExeName "PhonePro.exe"
 #define SourceDir "package"
@@ -31,7 +31,7 @@ WizardSizePercent=120,120
 PrivilegesRequired=admin
 
 OutputDir=Output
-OutputBaseFilename=PhonePro-Setup-v1.3.7-Commercial
+OutputBaseFilename=PhonePro-Setup-v1.3.8-Commercial
 Compression=lzma2/ultra64
 SolidCompression=yes
 
@@ -74,6 +74,9 @@ Source: "{#SourceDir}\assets\PhonePro.ico"; DestDir: "{app}"; DestName: "app.ico
 Source: "{#SourceDir}\PhonePro-Start.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\PhonePro-App.vbs"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\PhonePro.ps1"; DestDir: "{app}"; Flags: ignoreversion
+; Restore copy: some antiviruses quarantine the .ps1 after install;
+; PhonePro-Start.bat recreates it from this file on every launch.
+Source: "{#SourceDir}\PhonePro.ps1"; DestDir: "{app}"; DestName: "PhonePro-Launcher.dat"; Flags: ignoreversion
 Source: "{#SourceDir}\assets\devcenter-public-key.txt"; DestDir: "{app}\assets"; Flags: ignoreversion
 
 [Dirs]
@@ -88,7 +91,7 @@ Name: "{group}\إلغاء التثبيت"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppTitle}"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\PhonePro-App.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\app.ico"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "PhoneProBackend"; ValueData: "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\PhonePro.ps1"" -NoBrowser"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "PhoneProBackend"; ValueData: "cmd.exe /c ""{app}\PhonePro-Start.bat"" -NoBrowser"; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{sys}\wscript.exe"; Parameters: """{app}\PhonePro-App.vbs"""; Description: "{cm:RunApp}"; Flags: nowait postinstall skipifsilent

@@ -1,4 +1,5 @@
 # PhonePro client launcher (EL GOLEA DEV) - ASCII only, PS 5.1 safe.
+param([switch]$NoBrowser)
 # First run: generates a per-install secrets file at data\secrets.env.
 # Upgrade rule: if a database already exists but no secrets file, the LEGACY
 # values below (shipped publicly up to v1.2.0) are written instead, so data
@@ -8,7 +9,7 @@ $install = $PSScriptRoot
 $dataDir = Join-Path $install 'data'
 $secretsFile = Join-Path $dataDir 'secrets.env'
 $RELAY_TOKEN = 'MIW5ymWCVPuVeXn49K1EnghyIQZEEAedI8lmQ2HsQkl7gLAg'
-$UPDATE_TOKEN = '__UPDATE_TOKEN__'
+$UPDATE_TOKEN = '7tw21FRCoCKOfyZcpsxl7FONnmD8WPwwWovOsAHnyK1HdLO'
 $dbFile = Join-Path $dataDir 'phonepro.db'
 $LEGACY_ENC = 'ElGoleaDevSecureKey2026AlgeriaPhoneProStoreEncrypted!'
 $LEGACY_JWT = 'PhoneProProductionSecretKeyForRetailStoresAlgeria2026ELGOLEADEV'
@@ -80,13 +81,30 @@ if (Test-Path $secretsFile) {
   }
 }
 
+# Key rotation upgrade: sync DEVCENTER_PUBLIC_KEY from shipped assets\devcenter-public-key.txt (dc-C)
+if (Test-Path $secretsFile) {
+  $pubFileUpd = Join-Path $install 'assets\devcenter-public-key.txt'
+  if (Test-Path $pubFileUpd) {
+    $latestPub = (Get-Content -LiteralPath $pubFileUpd -Raw).Trim()
+    if ($latestPub) {
+      $secText = Get-Content -LiteralPath $secretsFile -Raw
+      if ($secText -match '(?m)^DEVCENTER_PUBLIC_KEY=.*$') {
+        $secText = [regex]::Replace($secText, '(?m)^DEVCENTER_PUBLIC_KEY=.*$', ('DEVCENTER_PUBLIC_KEY=' + $latestPub))
+      } else {
+        $secText = $secText.TrimEnd("`r", "`n") + "`r`nDEVCENTER_PUBLIC_KEY=" + $latestPub + "`r`n"
+      }
+      [IO.File]::WriteAllText($secretsFile, $secText, (New-Object System.Text.UTF8Encoding($false)))
+    }
+  }
+}
+
 Get-Content -LiteralPath $secretsFile | ForEach-Object {
   if ($_ -match '^\s*([^#=\s]+)\s*=\s*(.*)\s*$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2].Trim('"'), 'Process') }
 }
 $env:DB_PATH = $dbFile
 
 $base = 'http://127.0.0.1:8095'
-function Test-Up { try { $r = Invoke-WebRequest -Uri "$base/actuator/health" -UseBasicParsing -TimeoutSec 2; return ($r.StatusCode -eq 200) } catch { return $false } }
+function Test-Up { try { $r = Invoke-WebRequest -Uri "$base/actuator/health" -UseBasicParsing -TimeoutSec 1; return ($r.StatusCode -eq 200) } catch { return $false } }
 
 $logsDir = Join-Path $dataDir 'logs'
 if (-not (Test-Path $logsDir)) { New-Item -ItemType Directory -Force -Path $logsDir | Out-Null }
@@ -104,34 +122,37 @@ function Show-StartError {
 $up = Test-Up
 if (-not $up) {
   $java = $null
+  $bundledW = Join-Path $install 'runtime\bin\javaw.exe'
   $bundled = Join-Path $install 'runtime\bin\java.exe'
-  if (Test-Path $bundled) { $java = $bundled }
+  if (Test-Path $bundledW) { $java = $bundledW }
+  elseif (Test-Path $bundled) { $java = $bundled }
+  if (-not $java) { $jc = Get-Command javaw -ErrorAction SilentlyContinue; if ($jc) { $java = $jc.Source } }
   if (-not $java) { $jc = Get-Command java -ErrorAction SilentlyContinue; if ($jc) { $java = $jc.Source } }
-  if (-not $java) { foreach ($p in 'C:\Program Files\Java\jdk-21.0.12.1\bin\java.exe') { if (Test-Path $p) { $java = $p; break } } }
-  if (-not $java) { $d = Get-ChildItem 'C:\Program Files\Java','C:\Program Files\Eclipse Adoptium' -Directory -ErrorAction SilentlyContinue | Select-Object -First 1; if ($d) { $cand = Join-Path $d.FullName 'bin\java.exe'; if (Test-Path $cand) { $java = $cand } } }
+  if (-not $java) { foreach ($p in 'C:\Program Files\Java\jdk-21.0.12.1\bin\javaw.exe','C:\Program Files\Java\jdk-21.0.12.1\bin\java.exe') { if (Test-Path $p) { $java = $p; break } } }
+  if (-not $java) { $d = Get-ChildItem 'C:\Program Files\Java','C:\Program Files\Eclipse Adoptium' -Directory -ErrorAction SilentlyContinue | Select-Object -First 1; if ($d) { $cand = Join-Path $d.FullName 'bin\javaw.exe'; if (-not (Test-Path $cand)) { $cand = Join-Path $d.FullName 'bin\java.exe' }; if (Test-Path $cand) { $java = $cand } } }
   $jar = Join-Path $install 'backend\phonepro-backend.jar'
   $proc = $null
   if ($java -and (Test-Path $jar)) {
-    $proc = Start-Process -FilePath $java -ArgumentList '-Dfile.encoding=UTF-8', '-jar', $jar -WorkingDirectory $install -RedirectStandardOutput $outLog -RedirectStandardError $errLog -PassThru
+    $proc = Start-Process -FilePath $java -ArgumentList '-Dfile.encoding=UTF-8', '-jar', $jar -WorkingDirectory $install -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError $errLog -PassThru
   } else {
     Add-Content -LiteralPath $errLog -Value ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] Launcher: Java runtime or backend jar not found (java=' + $java + ', jar exists=' + (Test-Path $jar) + ')')
   }
   if ($proc) {
-    for ($i = 0; $i -lt 180; $i++) {
+    for ($i = 0; $i -lt 480; $i++) {
       if (Test-Up) { $up = $true; break }
       if ($proc.HasExited) { break }
-      Start-Sleep -Seconds 1
+      Start-Sleep -Milliseconds 250
     }
     if (-not $up) { $up = Test-Up }
   }
 }
 
-if ($up) {
+if ($up -and -not $NoBrowser) {
   $url = "$base/index.html"
   if ($env:DESKTOP_LOCAL_SECRET) { $url = $url + '#ds=' + $env:DESKTOP_LOCAL_SECRET }
   $edge = $null
   foreach ($p in "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") { if (Test-Path $p) { $edge = $p; break } }
   if ($edge) { Start-Process -FilePath $edge -ArgumentList "--app=$url" } else { Start-Process $url }
-} else {
+} elseif (-not $up) {
   Show-StartError
 }

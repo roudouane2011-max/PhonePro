@@ -652,10 +652,27 @@ const PhonePro = {
 // local-desktop-token endpoint.
 PhonePro.captureDesktopSecret();
 
-// Automatic session + licence enforcement
+// Automatic session + licence enforcement.
+// Direct entry: with no session yet, first ask the local desktop endpoint
+// (the launcher handed this page its secret in the #ds fragment) and only
+// fall back to the login card when that honest attempt fails. Redirecting
+// before trying was the bug that showed the login page to every customer
+// who had just installed from the store.
 if (typeof window !== 'undefined' && !window.location.pathname.endsWith('login.html')) {
     if (!PhonePro.token) {
-        PhonePro.redirectToLogin();
+        PhonePro.tryLocalDesktopLogin().then((ok) => {
+            if (ok) {
+                if (document.readyState === 'loading') {
+                    window.addEventListener('DOMContentLoaded', () => {
+                        PhonePro.auth.checkAndEnforce();
+                    });
+                } else {
+                    PhonePro.auth.checkAndEnforce();
+                }
+            } else {
+                PhonePro.redirectToLogin();
+            }
+        });
     } else {
         window.addEventListener('DOMContentLoaded', () => {
             PhonePro.auth.checkAndEnforce();

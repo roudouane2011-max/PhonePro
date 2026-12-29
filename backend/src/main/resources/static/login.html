@@ -329,6 +329,30 @@
       finally { btn.disabled = false; }
     }
 
+    // Direct entry: if the desktop launcher handed this page its secret
+    // (#ds fragment, captured into sessionStorage by phonepro-api.js on the
+    // index page) or a session already exists, enter without the card.
+    (async function tryDirectEntry() {
+      try {
+        if (localStorage.getItem('phonepro_token') || sessionStorage.getItem('phonepro_token')) {
+          window.location.href = '/index.html';
+          return;
+        }
+        const ds = sessionStorage.getItem('phonepro_desktop_secret');
+        if (!ds) return;
+        const res = await fetch('/api/v1/auth/local-desktop-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Desktop-Secret': ds }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.success && data.token) {
+          savePhoneProSession(data, true);
+          window.location.href = data.redirectUrl || '/index.html';
+        }
+      } catch (_) { /* stay on the login card */ }
+    })();
+
     (async function initStatus() {
       try {
         let res = await fetch('/api/v1/auth/status');
