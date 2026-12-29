@@ -59,6 +59,13 @@
     .btn-main:active { transform: scale(0.98); }
     .btn-main:disabled { opacity: 0.6; cursor: not-allowed; }
     .link-back { display: block; text-align: center; margin-top: 12px; font-size: 0.83rem; color: #94a3b8; cursor: pointer; background: none; border: 0; width: 100%; font-family: inherit; }
+    .store-box { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.09); text-align: center; }
+    .btn-store {
+      display: block; width: 100%; padding: 12px; border-radius: 10px; font-size: 0.95rem; font-weight: 800;
+      text-decoration: none; color: #e8c76a; background: rgba(201,168,76,0.1); border: 1px solid rgba(201,168,76,0.45);
+    }
+    .btn-store:active { transform: scale(0.98); }
+    .store-note { margin-top: 9px; font-size: 0.8rem; line-height: 1.7; color: #94a3b8; }
     .modal-bg {
       display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.82); backdrop-filter: blur(6px);
       align-items: center; justify-content: center; z-index: 99; padding: 16px;
@@ -128,10 +135,16 @@
     <form id="activateKeyForm" style="display:none;" onsubmit="handleActivateKeySubmit(event)">
       <div class="fg">
         <label for="licenseKeyInput">مفتاح الترخيص</label>
-        <input type="text" id="licenseKeyInput" required placeholder="PP-PRO-XXXX-XXXX" dir="ltr" style="text-align:center;font-weight:700;">
+        <input type="text" id="licenseKeyInput" required placeholder="ELG-PHONE-XXXX-XXXX" dir="ltr" style="text-align:center;font-weight:700;">
       </div>
       <button type="submit" class="btn-main" id="btnActivateKey">تفعيل الترخيص</button>
     </form>
+
+    <!-- STORE: buy/renew the annual licence on the customer's own account -->
+    <div class="store-box">
+      <a class="btn-store" href="https://elgoleadevl.com" target="_blank" rel="noopener">اشترِ النسخة السنوية / فعّل من المتجر</a>
+      <p class="store-note">اشترِ أو جدّد من حسابك في متجر EL GOLEA، وسيصل التمديد إلى هذا البرنامج تلقائياً عند فتحه متصلاً بالإنترنت — بلا إعادة تسطيب وبلا مفتاح جديد.</p>
+    </div>
 
     <!-- 4. FORGOT PASSWORD -->
     <form id="forgotForm" style="display:none;" onsubmit="handleForgotSubmit(event)">
@@ -358,7 +371,9 @@
         let res = await fetch('/api/v1/auth/status');
         if (!res.ok) return;
         let lic = await res.json();
-        if (!lic.registered || lic.expired) {
+        // Trial/expired/unregistered: one sync so a store purchase made
+        // since the last opening (trial -> annual) shows immediately.
+        if (!lic.registered || lic.expired || lic.trialActive) {
           try {
             const sRes = await fetch('/api/v1/auth/sync-license', { method: 'POST' });
             if (sRes.ok) lic = await sRes.json();
@@ -370,7 +385,8 @@
           document.getElementById('tabRegister').style.display = 'none';
           badge.className = 'lic-badge';
           badge.textContent = lic.plan === 'PRO_LIFETIME' ? 'ترخيص دائم مفعّل' :
-            (lic.trialActive ? ('تجريبي نشط — متبقّي ' + (lic.daysRemaining ?? '') + ' يوم') : 'ترخيص مفعّل');
+            (lic.trialActive ? ('تجريبي نشط — متبقّي ' + (lic.daysRemaining ?? '') + ' يوم') :
+            (lic.plan === 'PRO_365_DAYS' ? ('النسخة السنوية مفعّلة — متبقّي ' + (lic.daysRemaining ?? '') + ' يوم') : 'ترخيص مفعّل'));
         } else if (lic.registered && lic.expired) {
           badge.className = 'lic-badge warn';
           badge.textContent = 'انتهى الترخيص — أدخل مفتاحاً جديداً';

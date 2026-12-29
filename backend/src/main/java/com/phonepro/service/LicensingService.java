@@ -11,13 +11,19 @@ import com.phonepro.security.LicenseTokenVerifier.LicenseClaims;
 import com.phonepro.security.LicenseTokenVerifier.LicenseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -42,9 +48,20 @@ import java.util.UUID;
  *   license_last_check       last successful heartbeat (ISO instant)
  *   license_local_trial      "true" when the trial was granted without a token
  *   license_store_name / owner / phone / email / wilaya   display data only
+ *   license_cloud_key        ELG-PHONE-... key of the EL GOLEA CLOUD store
+ *                            licence (never logged, never returned by the API;
+ *                            the settings page only exposes whitelisted keys)
+ *
+ * 1.3.9: a cloud local key (activation-key.txt left by the personalised
+ * installer, or an ELG-PHONE key typed in the activation field) is
+ * re-checked against EL GOLEA CLOUD at startup, on sync-license and in the
+ * periodic refresh, so converting the trial to the annual licence in the
+ * store extends this install on its next connected opening — no reinstall.
+ * Offline, the local licence stays exactly as it is.
  */
 @Service
-public class LicensingService {
+@Order(2) // after ProvisioningService (@Order(1)) has consumed its file
+public class LicensingService implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(LicensingService.class);
 
@@ -62,6 +79,7 @@ public class LicensingService {
     public static final String K_WILAYA = "license_wilaya";
     public static final String K_KEY_HINT = "license_key_hint";
     public static final String K_PROVISIONED_OWNER = "provisioned_owner_username";
+    public static final String K_CLOUD_KEY = "license_cloud_key";
 
     private final SystemSettingRepository settingRepository;
     private final StoreRepository storeRepository;
@@ -77,6 +95,16 @@ public class LicensingService {
     @Value("${app.license.allow-offline-trial:true}")
     private boolean allowOfflineTrial;
 
+    /** ELGOLEA_ACTIVATION_KEY_PATH overrides the key file location (tests). */
+    @Value("${ELGOLEA_ACTIVATION_KEY_PATH:}")
+    private String activationKeyPathOverride;
+
+    /** When set (tests), activation-key.txt is read next to this file. */
+    @Value("${ELGOLEA_PROVISIONING_PATH:}")
+    private String provisioningPathOverride;
+
+    private ElGoleaCloudClient cloudClient;
+
     public LicensingService(SystemSettingRepository settingRepository,
                             StoreRepository storeRepository,
                             DeveloperCenterClient devCenter,
@@ -85,6 +113,33 @@ public class LicensingService {
         this.storeRepository = storeRepository;
         this.devCenter = devCenter;
         this.verifier = verifier;
+    }
+
+    /** Optional so unit tests can construct the service without the cloud. */
+    @Autowired(required = false)
+    public void setCloudClient(ElGoleaCloudClient cloudClient) {
+        this.cloudClient = cloudClient;
+    }
+
+    /**
+     * Startup cloud check on a daemon thread: opening the program connected
+     * picks up a trial→annual conversion, but a dead network must never
+     * delay the desktop entry (the local licence applies meanwhile).
+     */
+    @Override
+    public void run(ApplicationArguments args) {
+        Thread t = new Thread(() -> {
+            for (Store store : storeRepository.findAll()) {
+                try {
+                    refreshCloudLicense(store.getId());
+                } catch (Exception e) {
+                    log.warn("[CLOUD-LICENSE] Startup check failed for store {}: {}",
+                            store.getId(), e.getMessage());
+                }
+            }
+        }, "phonepro-cloud-license-startup");
+        t.setDaemon(true);
+        t.start();
     }
 
     // =====================================================================
@@ -190,6 +245,11 @@ public class LicensingService {
         String key = rawKey == null ? "" : rawKey.trim().toUpperCase();
         if (key.length() < 8) {
             return ActivationResult.fail("مفتاح الترخيص غير صالح. تحقق من الرمز المدخل.");
+        }
+        // EL GOLEA CLOUD store key: verified against the store, then kept
+        // locally so later conversions/renewals arrive by themselves.
+        if (key.startsWith("ELG-PHONE")) {
+            return activateCloudKey(storeId, key);
         }
         if (!verifier.isConfigured()) {
             return ActivationResult.fail("لم يتم إعداد المفتاح العام لخادم الترخيص على هذا الجهاز. " +
@@ -346,6 +406,19 @@ public class LicensingService {
     /** Called on a schedule; renews the token and detects suspended licences. */
     @Transactional
     public void refreshIfNeeded(UUID storeId) {
+        // Cloud store licence first: a provisioned trial is a local licence
+        // (no signed token), and its trial→annual conversion only arrives
+        // through this check. Throttled to one check per scheduler cycle,
+        // except while the licence is a trial or already expired.
+        if (cloudKeyPresent(storeId)) {
+            LicenseStatusDto current = getLicenseStatus(storeId);
+            Instant lastCheck = parseInstant(getSetting(storeId, K_LAST_CHECK).orElse(null));
+            boolean due = current.isExpired() || current.isTrialActive() || lastCheck == null
+                    || Duration.between(lastCheck, Instant.now()).toMinutes() >= 15;
+            if (due) {
+                refreshCloudLicense(storeId);
+            }
+        }
         if (syncPendingTrialIfNeeded(storeId)) {
             return;
         }
@@ -429,9 +502,18 @@ public class LicensingService {
         return false;
     }
 
-    /** Immediate manual/auto sync with DeveloperCenter (bypasses 60-min throttle). */
+    /** Immediate manual/auto sync (bypasses throttles): cloud store first. */
     @Transactional
     public LicenseStatusDto syncFromDeveloperCenter(UUID storeId) {
+        if (cloudKeyPresent(storeId)) {
+            refreshCloudLicense(storeId);
+            // The cloud answer (or offline grace) is the verdict for a
+            // store licence; only fall through to DeveloperCenter when a
+            // signed token also exists and the cloud did not extend us.
+            if (isLocalTrial(storeId)) {
+                return getLicenseStatus(storeId);
+            }
+        }
         if (syncPendingTrialIfNeeded(storeId)) {
             return getLicenseStatus(storeId);
         }
@@ -454,6 +536,207 @@ public class LicensingService {
             }
         }
         return getLicenseStatus(storeId);
+    }
+
+    // =====================================================================
+    //  EL GOLEA CLOUD STORE LICENCE (trial -> annual without reinstall)
+    // =====================================================================
+
+    /** True when this install carries a cloud local key (file or stored). */
+    public boolean cloudKeyPresent(UUID storeId) {
+        return cloudClient != null && findCloudKey(storeId) != null;
+    }
+
+    /**
+     * Re-check the cloud local key and mirror the answer locally.
+     * Returns true only when the cloud answered and the local licence was
+     * updated from it. Offline / unknown key / unusable answer: the local
+     * licence is left exactly as it is (never closed by the network).
+     * An explicit expired/revoked/suspended answer closes the licence.
+     */
+    @Transactional
+    public synchronized boolean refreshCloudLicense(UUID storeId) {
+        String key = findCloudKey(storeId);
+        if (key == null || cloudClient == null) return false;
+        Optional<ElGoleaCloudClient.CloudLicense> response =
+                cloudClient.verifyLocalKey(key, getDeviceId(), deviceLabel());
+        if (response.isEmpty()) {
+            log.info("[CLOUD-LICENSE] Store {} check skipped: cloud unreachable (local licence kept)", storeId);
+            return false;
+        }
+        return applyCloudLicense(storeId, key, response.get());
+    }
+
+    /** Activation field path for an ELG-PHONE key typed by the customer. */
+    private ActivationResult activateCloudKey(UUID storeId, String key) {
+        if (cloudClient == null) {
+            return ActivationResult.fail("تعذر الاتصال بمتجر EL GOLEA. تحقق من اتصال الإنترنت ثم أعد المحاولة.");
+        }
+        Optional<ElGoleaCloudClient.CloudLicense> response =
+                cloudClient.verifyLocalKey(key, getDeviceId(), deviceLabel());
+        if (response.isEmpty()) {
+            return ActivationResult.fail("تعذر الاتصال بمتجر EL GOLEA. تحقق من اتصال الإنترنت ثم أعد المحاولة.");
+        }
+        ElGoleaCloudClient.CloudLicense cloud = response.get();
+        if (!applyCloudLicense(storeId, key, cloud)) {
+            if (isExplicitlyClosed(cloud)) {
+                return ActivationResult.fail("انتهى هذا الترخيص في المتجر. اشترِ النسخة السنوية من حسابك في المتجر ثم أعد المحاولة.");
+            }
+            return ActivationResult.fail("مفتاح الترخيص غير صالح. تحقق من الرمز المدخل.");
+        }
+        LicenseStatusDto status = getLicenseStatus(storeId);
+        if (status.isExpired()) {
+            return ActivationResult.fail("انتهى هذا الترخيص في المتجر. اشترِ النسخة السنوية من حسابك في المتجر ثم أعد المحاولة.");
+        }
+        log.info("[CLOUD-LICENSE] Store {} activated from cloud key: plan={} expires={}",
+                storeId, status.getPlan(), status.getExpiresAt());
+        return new ActivationResult(true,
+                "تم تفعيل الترخيص بنجاح! التمديدات القادمة تصلك عند فتح البرنامج متصلاً، بلا إعادة تسطيب.",
+                status);
+    }
+
+    private boolean applyCloudLicense(UUID storeId, String key, ElGoleaCloudClient.CloudLicense cloud) {
+        String eff = cloud.effective();
+        boolean trial = eff.contains("trial");
+        boolean active = eff.equals("active") || eff.equals("paid") || eff.equals("annual");
+        if (cloud.valid() && (trial || active)) {
+            if (cloud.endsAt() == null) {
+                log.warn("[CLOUD-LICENSE] Cloud answered {} without endsAt; local licence kept", eff);
+                return false;
+            }
+            if (hasProtectedLocalPlan(storeId)) {
+                log.info("[CLOUD-LICENSE] Founder/lifetime licence kept; cloud {} not applied", eff);
+                saveSetting(storeId, K_LAST_CHECK, Instant.now().toString(), "Last successful cloud licence check");
+                return true;
+            }
+            String plan = trial ? "TRIAL" : "PRO_365_DAYS";
+            saveSetting(storeId, K_CLOUD_KEY, key, "EL GOLEA CLOUD local key (never displayed)");
+            saveSetting(storeId, K_LOCAL_TRIAL, "true", "Local licence mirrored from EL GOLEA CLOUD");
+            saveSetting(storeId, K_PLAN, plan, "Cloud licence plan");
+            saveSetting(storeId, K_STATUS, "ACTIVE", "Cloud licence status");
+            saveSetting(storeId, K_EXPIRES, cloud.endsAt().toString(), "Cloud licence expiry");
+            saveSetting(storeId, K_LAST_CHECK, Instant.now().toString(), "Last successful cloud licence check");
+            saveSetting(storeId, "license_sync_status", "CLOUD_SYNCED", "Synced with EL GOLEA CLOUD");
+            // A signed DeveloperCenter token would shadow the local mirror
+            // in getLicenseStatus: drop it only when it is invalid or ends
+            // before the cloud licence, so the annual extension shows.
+            String token = getSetting(storeId, K_TOKEN).orElse(null);
+            if (token != null && !token.isBlank()) {
+                LicenseClaims claims = verifier.tryVerify(token);
+                if (claims == null || claims.expiresAt() == null
+                        || claims.expiresAt().isBefore(cloud.endsAt())) {
+                    saveSetting(storeId, K_TOKEN, "", "Superseded by EL GOLEA CLOUD licence");
+                }
+            }
+            log.info("[CLOUD-LICENSE] Store {} licence updated from cloud: plan={} expires={}",
+                    storeId, plan, cloud.endsAt());
+            return true;
+        }
+        if (isExplicitlyClosed(cloud)) {
+            if (hasProtectedLocalPlan(storeId) || hasValidSignedToken(storeId)) {
+                log.info("[CLOUD-LICENSE] Cloud says {} but a protected/signed licence stands; kept", eff);
+                return true;
+            }
+            // Explicit cloud verdict: close locally. localTrialStatus derives
+            // expiry from K_EXPIRES, so a revoked licence with a future
+            // endsAt is closed by expiring it now.
+            Instant ends = cloud.endsAt() != null && cloud.endsAt().isBefore(Instant.now())
+                    ? cloud.endsAt() : Instant.now();
+            saveSetting(storeId, K_CLOUD_KEY, key, "EL GOLEA CLOUD local key (never displayed)");
+            saveSetting(storeId, K_LOCAL_TRIAL, "true", "Local licence mirrored from EL GOLEA CLOUD");
+            saveSetting(storeId, K_STATUS, eff.equals("suspended") ? "SUSPENDED" : "EXPIRED",
+                    "Cloud licence status");
+            saveSetting(storeId, K_EXPIRES, ends.toString(), "Cloud licence expiry");
+            saveSetting(storeId, K_LAST_CHECK, Instant.now().toString(), "Last successful cloud licence check");
+            saveSetting(storeId, "license_sync_status", "CLOUD_SYNCED", "Synced with EL GOLEA CLOUD");
+            log.info("[CLOUD-LICENSE] Store {} licence closed by cloud verdict: {}", storeId, eff);
+            return true;
+        }
+        // Unknown/invalid key or a status we do not recognise: never close
+        // or shorten a local licence on an answer we cannot interpret.
+        log.warn("[CLOUD-LICENSE] Cloud answer not applied (valid={} status={}); local licence kept",
+                cloud.valid(), eff);
+        return false;
+    }
+
+    private static boolean isExplicitlyClosed(ElGoleaCloudClient.CloudLicense cloud) {
+        String eff = cloud.effective();
+        return eff.equals("expired") || eff.equals("revoked")
+                || eff.equals("suspended") || eff.equals("cancelled") || eff.equals("canceled");
+    }
+
+    /** Founder/lifetime installs are never downgraded by a cloud answer. */
+    private boolean hasProtectedLocalPlan(UUID storeId) {
+        String plan = getSetting(storeId, K_PLAN).orElse("");
+        Instant exp = parseInstant(getSetting(storeId, K_EXPIRES).orElse(null));
+        return ("FOUNDER".equalsIgnoreCase(plan) || "PRO_LIFETIME".equalsIgnoreCase(plan))
+                && (exp == null || exp.isAfter(Instant.now()));
+    }
+
+    private boolean hasValidSignedToken(UUID storeId) {
+        String token = getSetting(storeId, K_TOKEN).orElse(null);
+        if (token == null || token.isBlank()) return false;
+        LicenseClaims claims = verifier.tryVerify(token);
+        return claims != null && !claims.isExpired() && !claims.isSuspended();
+    }
+
+    /**
+     * The cloud local key for this install: activation-key.txt left by the
+     * personalised installer wins (it is the customer's current key), else
+     * the key stored when he typed it in the activation field. A file key
+     * is persisted on first sight so refresh survives the file being moved.
+     * Never logged.
+     */
+    private String findCloudKey(UUID storeId) {
+        String fromFile = readActivationKeyFile();
+        if (fromFile != null) {
+            if (!fromFile.equals(getSetting(storeId, K_CLOUD_KEY).orElse(null))) {
+                saveSetting(storeId, K_CLOUD_KEY, fromFile, "EL GOLEA CLOUD local key (never displayed)");
+            }
+            return fromFile;
+        }
+        String stored = getSetting(storeId, K_CLOUD_KEY).orElse(null);
+        return stored != null && !stored.isBlank() ? stored.trim() : null;
+    }
+
+    Path activationKeyFile() {
+        if (activationKeyPathOverride != null && !activationKeyPathOverride.isBlank()) {
+            return Path.of(activationKeyPathOverride.trim());
+        }
+        if (provisioningPathOverride != null && !provisioningPathOverride.isBlank()) {
+            Path sibling = Path.of(provisioningPathOverride.trim()).getParent();
+            if (sibling != null) return sibling.resolve("activation-key.txt");
+        }
+        String localAppData = System.getenv("LOCALAPPDATA");
+        Path base = (localAppData != null && !localAppData.isBlank())
+                ? Path.of(localAppData)
+                : Path.of(System.getProperty("user.home"), "AppData", "Local");
+        return base.resolve("ELGOLEA").resolve("phonepro").resolve("activation-key.txt");
+    }
+
+    private String readActivationKeyFile() {
+        try {
+            Path file = activationKeyFile();
+            if (!Files.isRegularFile(file)) return null;
+            String content = Files.readString(file, StandardCharsets.UTF_8);
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("ELG-PHONE-[A-Za-z0-9-]+", java.util.regex.Pattern.CASE_INSENSITIVE)
+                    .matcher(content);
+            if (m.find()) return m.group().toUpperCase();
+            for (String line : content.split("\\R")) {
+                String t = line.trim();
+                if (!t.isBlank()) return t;
+            }
+            return null;
+        } catch (Exception e) {
+            log.warn("[CLOUD-LICENSE] Could not read activation key file: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private static String deviceLabel() {
+        String name = System.getenv("COMPUTERNAME");
+        return name != null && !name.isBlank() ? name : "PhonePro";
     }
 
     // =====================================================================

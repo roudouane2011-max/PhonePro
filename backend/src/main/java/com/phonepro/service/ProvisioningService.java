@@ -60,6 +60,7 @@ import java.util.UUID;
  * ELGOLEA_PROVISIONING_PATH overrides the file location (tests).
  */
 @Service
+@org.springframework.core.annotation.Order(1) // before the cloud licence check (@Order(2))
 public class ProvisioningService implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(ProvisioningService.class);
